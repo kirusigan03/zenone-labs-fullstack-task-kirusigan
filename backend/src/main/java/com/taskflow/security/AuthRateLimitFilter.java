@@ -20,6 +20,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final Set<String> PROTECTED_AUTH_PATHS = Set.of("/auth/login", "/auth/register");
+    private static final int MAX_TRACKED_KEYS = 10_000;
 
     private final int maxRequests;
     private final long windowMillis;
@@ -45,8 +46,13 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        String clientKey = resolveClientIp(request) + ":" + request.getRequestURI();
         long now = Instant.now().toEpochMilli();
+        if (counters.size() >= MAX_TRACKED_KEYS) {
+            counters.entrySet().removeIf(entry -> now - entry.getValue().windowStartMs() >= windowMillis);
+        }
+
+        String remoteAddress = request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
+        String clientKey = remoteAddress + ":" + request.getRequestURI();
 
         WindowCounter counter = counters.compute(clientKey, (key, existing) -> {
             if (existing == null || now - existing.windowStartMs() >= windowMillis) {
@@ -65,14 +71,6 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
-    }
-
-    private String resolveClientIp(HttpServletRequest request) {
-        String forwardedFor = request.getHeader("X-Forwarded-For");
-        if (forwardedFor != null && !forwardedFor.isBlank()) {
-            return forwardedFor.split(",")[0].trim();
-        }
-        return request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
     }
 
     private record WindowCounter(long windowStartMs, int count) {

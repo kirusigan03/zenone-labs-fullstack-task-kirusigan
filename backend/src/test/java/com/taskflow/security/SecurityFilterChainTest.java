@@ -163,12 +163,14 @@ class SecurityFilterChainTest {
 
         for (int i = 0; i < 5; i++) {
             mockMvc.perform(post("/auth/login")
+                            .header("X-Forwarded-For", "198.51.100." + i)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isOk());
         }
 
         mockMvc.perform(post("/auth/login")
+                        .header("X-Forwarded-For", "203.0.113.99")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isTooManyRequests());
