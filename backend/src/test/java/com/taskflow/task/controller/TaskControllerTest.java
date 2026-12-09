@@ -153,6 +153,13 @@ class TaskControllerTest {
     }
 
     @Test
+    void getTaskById_returnsBadRequestForInvalidUuid() throws Exception {
+        mockMvc.perform(get("/tasks/not-a-valid-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Invalid Parameter"));
+    }
+
+    @Test
     void updateTask_returnsUpdatedTask() throws Exception {
         UUID taskId = UUID.randomUUID();
         TaskResponse updated = new TaskResponse(
