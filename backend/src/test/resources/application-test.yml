@@ -1,0 +1,18 @@
+spring:
+  config:
+    import: []
+
+  datasource:
+    url: ${TEST_DATASOURCE_URL}
+    username: ${TEST_DATASOURCE_USERNAME}
+    password: ${TEST_DATASOURCE_PASSWORD}
+
+  flyway:
+    enabled: true
+    url: ${TEST_FLYWAY_URL:${TEST_DATASOURCE_URL}}
+    user: ${TEST_FLYWAY_USER:${TEST_DATASOURCE_USERNAME}}
+    password: ${TEST_FLYWAY_PASSWORD:${TEST_DATASOURCE_PASSWORD}}
+
+app:
+  jwt:
+    secret: ${TEST_JWT_SECRET:taskflow-isolated-test-secret-key-at-least-32-bytes}
