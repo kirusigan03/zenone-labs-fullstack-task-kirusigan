@@ -27,6 +27,10 @@ test.describe("TaskFlow full-stack integration", () => {
     // 2. Register a disposable account
     await page.getByRole("link", { name: /create one/i }).click();
     await expect(page).toHaveURL(/\/register/);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, "register-desktop.png"),
+      fullPage: true,
+    });
     await page.getByLabel("Full name").fill(fullName);
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(password);
@@ -160,11 +164,15 @@ test.describe("TaskFlow full-stack integration", () => {
     await page.getByRole("button", { name: /^delete task$/i }).click();
     await expect(page.getByText(/no tasks yet/i)).toBeVisible();
 
-    // 11. Logout & Login verification
+    // 11. Logout, invalid login feedback & valid re-login verification
     await page.getByRole("button", { name: /sign out/i }).click();
     await expect(page).toHaveURL(/\/login/);
 
     await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill("WrongPassword1!");
+    await page.getByRole("button", { name: /sign in/i }).click();
+    await expect(page.getByText("Invalid email or password")).toBeVisible();
+
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: /sign in/i }).click();
     await expect(page).toHaveURL(/\/dashboard/);
