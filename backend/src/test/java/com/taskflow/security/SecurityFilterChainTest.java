@@ -135,7 +135,7 @@ class SecurityFilterChainTest {
                 UUID.randomUUID(), "CSRF protected task", null, TaskStatus.TODO, null, false, Instant.now(), Instant.now());
         when(taskService.createTask(eq(userId), any(TaskRequest.class))).thenReturn(created);
 
-        // With matching XSRF-TOKEN cookie and X-XSRF-TOKEN header -> 201 Created
+        // With matching XSRF-TOKEN cookie and X-XSRF-TOKEN header -> 201 Created (twice, without token rotation)
         mockMvc.perform(post("/tasks")
                         .cookie(authCookie, xsrfCookie)
                         .header("X-XSRF-TOKEN", xsrfCookie.getValue())
@@ -143,6 +143,13 @@ class SecurityFilterChainTest {
                         .content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("CSRF protected task"));
+
+        mockMvc.perform(post("/tasks")
+                        .cookie(authCookie, xsrfCookie)
+                        .header("X-XSRF-TOKEN", xsrfCookie.getValue())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated());
     }
 
     @Test
