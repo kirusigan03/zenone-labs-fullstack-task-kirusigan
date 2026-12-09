@@ -2,7 +2,10 @@ package com.taskflow.task.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -179,5 +182,24 @@ class TaskControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Updated title"))
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
+    }
+
+    @Test
+    void deleteTask_returnsNoContent() throws Exception {
+        UUID taskId = UUID.randomUUID();
+        doNothing().when(taskService).deleteTask(userId, taskId);
+
+        mockMvc.perform(delete("/tasks/" + taskId))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void deleteTask_returnsNotFoundWhenNotOwned() throws Exception {
+        UUID taskId = UUID.randomUUID();
+        doThrow(new ResourceNotFoundException("Task not found")).when(taskService).deleteTask(userId, taskId);
+
+        mockMvc.perform(delete("/tasks/" + taskId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Resource Not Found"));
     }
 }

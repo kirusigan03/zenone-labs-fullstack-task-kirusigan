@@ -148,4 +148,27 @@ class TaskServiceTest {
 
         assertThrows(ResourceNotFoundException.class, () -> taskService.updateTask(userId, taskId, updateRequest));
     }
+
+    @Test
+    void deleteTask_deletesOwnedTask() {
+        UUID userId = UUID.randomUUID();
+        UUID taskId = UUID.randomUUID();
+        User owner = new User("Kirusigan", "kirusigan@example.com", "hashed");
+        Task existing = new Task("Delete me", null, TaskStatus.TODO, null, owner);
+
+        when(taskRepository.findByIdAndUserId(taskId, userId)).thenReturn(Optional.of(existing));
+
+        taskService.deleteTask(userId, taskId);
+
+        verify(taskRepository).delete(existing);
+    }
+
+    @Test
+    void deleteTask_throwsWhenNotOwnedOrMissing() {
+        UUID userId = UUID.randomUUID();
+        UUID taskId = UUID.randomUUID();
+        when(taskRepository.findByIdAndUserId(taskId, userId)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> taskService.deleteTask(userId, taskId));
+    }
 }

@@ -123,6 +123,12 @@ public class TaskService {
         return taskMapper.toResponse(updatedTask);
     }
 
+    @Transactional
+    public void deleteTask(UUID userId, UUID taskId) {
+        Task task = findOwnedTask(userId, taskId);
+        taskRepository.delete(task);
+    }
+
     private Task findOwnedTask(UUID userId, UUID taskId) {
         return taskRepository.findByIdAndUserId(taskId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
