@@ -1,55 +1,54 @@
 # Development Progress — TaskFlow
 
 ## Current Status
-- **Phase**: Phase 2 — Professional Frontend Development and Backend Integration (**Complete & Live Verified**)
-- **Latest Code Commit**: `#35` (`4278769`) — pending `#36` documentation commit
-- **Outstanding Items**:
-  1. **Isolated Neon Testing Branch**: `TaskflowBackendApplicationTests` remains skipped (`1 skipped` out of `38` backend tests) until a dedicated Neon testing branch URL/credentials are configured in the environment.
-  2. **GitHub Remote**: Local commits `#1`–`#36` are on `main`; remote `origin` (`zenone-labs-fullstack-task-kirusigan`) has not been configured or pushed yet.
-  3. **Docker & Production Deployment**: Scheduled for Phase 3 (Dec 11) and Phase 4 (Dec 12, 2026).
+- **Phase**: Phase 3 — Final Quality Audit, Testing and Deployment Preparation (**Complete**)
+- **Latest Code Commit**: `#50` (`73c4144`) — pending `#51` final audit commit
+- **Coding Deadline Compliance**: Completed December 9, 2026 (well ahead of December 11, 11:59 PM SLT)
+- **Production Deployment**: Scheduled to begin December 12, 2026
 
-## Phase 2 Completed Features
-- **Design System & UI Primitives** (`#22`): Configured Tailwind v4 light palette (`#F8FAFC`, `#FFFFFF`, `#4F46E5`, `#0F172A`, `#64748B`, `#E2E8F0`, `#16A34A`, `#D97706`, `#DC2626`), Inter + Geist Mono fonts, reduced-motion support, and reusable primitives (`Button`, `Input`, `Textarea`, `Label`, `Badge`, `Card`, `Dialog`, `Skeleton`).
-- **Typed API Client & Same-Origin Proxy** (`#23`): Configured `/api/:path*` rewrite in `frontend/next.config.ts`, `frontend/.env.example`, TypeScript API contracts (`src/types/api.ts`), and `apiRequest` (`src/lib/api-client.ts`) with `credentials: "include"`, automatic `X-XSRF-TOKEN` handling, single `403` CSRF refresh retry, RFC 9457 `ApiError`, and `401` handler.
-- **Authentication & Session Management** (`#24`–`#26`): Built `authApi`, Zod schemas, `AuthProvider` / `useAuth`, `ProtectedRoute`, `/login` screen, and `/register` screen. Verified no JWT tokens are stored in `localStorage`/`sessionStorage`, session restores via `GET /auth/me` on reload, and logout clears all TanStack Query caches.
-- **Protected Dashboard & Statistics** (`#27`–`#28`): Built responsive `AppShell` (desktop sidebar + mobile collapsible header), `/dashboard` welcome view, and `StatsCards` powered by `GET /tasks/stats`.
-- **Full Task Management Workspace** (`#29`–`#32`): Built responsive `TaskList` (desktop table + mobile cards), timezone-safe `formatDueDate`, `TaskStatusBadge`, reusable `TaskFormDialog` (create & edit), inline status updates (`useTaskStatusUpdater`), `DeleteTaskDialog`, `useDebounce` search, `TaskToolbar` (status filter, sort field, sort direction, clear filters, result count), and `TaskPagination`.
-- **Frontend Unit & E2E Testing** (`#33`–`#35`): Added Vitest + React Testing Library suites (`tests/auth.test.tsx`, `tests/tasks.test.tsx`) and real-browser Playwright E2E suite (`tests/e2e/taskflow.spec.ts`) plus visual screenshots in `docs/screenshots/`.
+## Phase 3 Completed Tasks
+- **UI/UX & Accessibility Audit** (`#37`): Added skip-to-main-content link, `id="main-content"` landmark, Escape-key closing for mobile drawer, and `aria-controls` in `AppShell`.
+- **Frontend Code Quality & Runtime Proxy** (`#38`): Removed unused Next.js starter SVGs (`frontend/public/*.svg`) and unused `card.tsx`; replaced build-time `rewrites()` with runtime `/api/[...path]/route.ts` proxy and `output: "standalone"` in `next.config.ts`.
+- **Backend Code Quality & Security Audit** (`#39`–`#40`):
+  - Added `MethodArgumentTypeMismatchException`, `HttpMessageNotReadableException`, and safe fallback `Exception` handlers to `GlobalExceptionHandler`.
+  - Hardened `AuthRateLimitFilter` to use `request.getRemoteAddr()` (ignoring spoofed `X-Forwarded-For` headers unless configured behind a trusted proxy via `FORWARD_HEADERS_STRATEGY=framework`), bounded counter map eviction (`MAX_TRACKED_KEYS = 10_000`), and added `application-prod.yml`.
+- **Isolated Neon Testing Profile** (`#41`): Added `backend/src/test/resources/application-test.yml` using dedicated `TEST_*` environment variables and updated `TaskflowBackendApplicationTests` to `@ActiveProfiles("test")` + `@EnabledIfEnvironmentVariable(named = "TEST_DATASOURCE_URL", matches = ".+")`.
+- **Docker & Docker Compose** (`#42`–`#44`): Created `frontend/Dockerfile`, `frontend/.dockerignore`, `backend/Dockerfile`, `backend/.dockerignore`, and `docker-compose.yml` (external Neon PostgreSQL; no DB container).
+- **GitHub Actions CI** (`#45`–`#46`): Created `.github/workflows/frontend-ci.yml` and `.github/workflows/backend-ci.yml` with least-privilege permissions and push-only isolated `TEST_*` secret scoping.
+- **Full-Stack Regression, Screenshots, README & Deployment Prep** (`#47`–`#50`): Verified standalone Next.js + Spring Boot + Neon PostgreSQL end-to-end via Playwright (`register-desktop.png` added), completed comprehensive `README.md`, `render.yaml`, and `docs/DEPLOYMENT.md`.
 
-## Phase 2 Verification Results
-- **Frontend Unit Tests (`npm test`)**: `2` test files passed, **`15 passed`**, `0` failed (`tests/auth.test.tsx`: 8, `tests/tasks.test.tsx`: 7).
-- **TypeScript (`npm run typecheck`)**: `tsc --noEmit` passed with `0` errors.
-- **ESLint (`npm run lint`)**: `eslint` passed with `0` errors.
-- **Production Build (`npm run build`)**: `next build` succeeded, generating `/`, `/dashboard`, `/login`, `/register`, `/tasks`.
-- **Playwright Real-Browser E2E (`npx playwright test`)**: **`1 passed`** (`20.8s`) against live Next.js (`http://localhost:3000`) -> Spring Boot (`http://localhost:8080`) -> Neon PostgreSQL (`neondb`), verifying:
-  - Protected route redirect to `/login`
-  - Registration (`POST /auth/register`), no tokens in `localStorage`/`sessionStorage`
-  - Task creation (`POST /tasks`), dashboard statistics (`GET /tasks/stats`)
-  - Task editing (`PUT /tasks/{id}`), inline status updates, search, status filtering, clear filters
-  - Browser refresh session restoration (`GET /auth/me`)
-  - Responsive layouts with zero horizontal overflow at `360px`, `390px`, `768px`, `1024px`, and `1440px`
-  - Task deletion confirmation (`DELETE /tasks/{id}`), empty state, logout (`POST /auth/logout`), and re-login (`POST /auth/login`)
-- **Backend Automated Tests (Phase 1)**: `.\mvnw.cmd clean test` — `38` tests (`37 passed`, `0 failed`, `0 errors`, `1 skipped` awaiting isolated Neon testing branch).
+## Phase 3 Verification Results
+- **Backend (`.\mvnw.cmd clean test` & `package -DskipTests`)**:
+  - `39` tests run: **`38 passed`**, `0 failed`, `0 errors`, **`1 skipped`** (`TaskflowBackendApplicationTests`, awaiting isolated Neon testing branch).
+  - JAR packaged: `backend/target/taskflow-backend-0.0.1-SNAPSHOT.jar` (`BUILD SUCCESS`).
+- **Frontend (`npm ci`, `typecheck`, `lint`, `npm test`, `npm run build`)**:
+  - `npm ci`: 475 packages installed, `0 vulnerabilities`.
+  - `tsc --noEmit`: `0` errors.
+  - `eslint`: `0` errors.
+  - `vitest run`: `2` files passed, **`15 passed`**, `0` failed.
+  - `next build`: `BUILD SUCCESS` with dynamic `/api/[...path]` route and `standalone` output.
+- **Playwright Live E2E (`npx playwright test` against standalone `:3000` -> `:8080` -> Neon)**:
+  - `1 passed` (`26.3s`): protected route redirect, registration, invalid credentials alert, login, 2 task creations, dashboard stats, edit, inline status update, search, status filter, clear filters, browser reload session restoration, 5-viewport zero-overflow checks (`360px`–`1440px`), task deletion confirmation, logout.
+- **Docker Compose**: `docker compose config -q` passed; `docker compose build` blocked because Windows Docker Desktop service (`com.docker.service`) is stopped on this machine.
+- **Git Hygiene Audit**: All commits `#1`–`#51` follow `#<task-number>, <short description>`; zero `.env`, `.env.local`, `*.pdf`, or credentials in tracked files or Git history.
 
-## Captured Screenshots (`docs/screenshots/`)
-- `login-desktop.png` (1440x900)
-- `dashboard-desktop.png` (1440x900)
-- `tasks-desktop.png` (1440x900)
-- `dashboard-mobile-390.png` (390x844)
-- `tasks-mobile-390.png` (390x844)
+## Genuine Blockers / External Prerequisites
+1. **Docker Desktop Daemon**: `com.docker.service` is stopped on this Windows host, blocking local `docker compose build` / `up -d` execution.
+2. **Isolated Neon Testing Branch**: `TEST_DATASOURCE_URL` (and related `TEST_*` variables) not yet configured, leaving `TaskflowBackendApplicationTests` skipped (`1 skipped`).
+3. **GitHub Remote & CI Run**: `gh` CLI is not installed and no GitHub `origin` remote is configured yet; push to `zenone-labs-fullstack-task-kirusigan` is needed before GitHub Actions runs remotely.
 
-## Git Commit History (Phase 2)
-- `58f3704` `#22, configure frontend dependencies and design system`
-- `45f6f5d` `#23, implement typed API client and backend proxy`
-- `0b7bbaf` `#24, implement authentication and session management`
-- `2667c82` `#25, implement professional login screen`
-- `b277fcd` `#26, implement registration screen`
-- `27b818f` `#27, implement protected dashboard layout`
-- `fb493e4` `#28, implement dashboard statistics`
-- `4bd4cd9` `#29, implement responsive task list and due date formatting`
-- `6e08759` `#30, implement task creation and editing dialog`
-- `1e8071e` `#31, implement status updates and task deletion confirmation`
-- `75e2401` `#32, implement task search, filtering, sorting, and pagination`
-- `430d2ba` `#33, add frontend authentication and API client tests`
-- `01ffd80` `#34, add frontend task management tests`
-- `4278769` `#35, verify full-stack Playwright integration and toast UX`
+## Phase 3 Commit Hashes
+- `ae174b1` `#37, improve final UI consistency and accessibility`
+- `3ecfce5` `#38, remove unused starter assets and add runtime API proxy`
+- `e8ea896` `#39, improve backend error handling for invalid parameters and unexpected errors`
+- `12ebb0d` `#40, harden rate limiting against spoofed headers and add prod profile`
+- `a9678fa` `#41, configure isolated Neon integration testing profile`
+- `e2f7858` `#42, add frontend Docker configuration`
+- `19c0949` `#43, add backend Docker configuration`
+- `56aa799` `#44, add Docker Compose configuration`
+- `5c9a452` `#45, add frontend CI workflow`
+- `110e2fd` `#46, add backend CI workflow`
+- `09ff7ec` `#47, complete full-stack regression verification`
+- `ffcdb23` `#48, update final application screenshots`
+- `1069c24` `#49, complete professional README documentation`
+- `73c4144` `#50, prepare production deployment configuration`
