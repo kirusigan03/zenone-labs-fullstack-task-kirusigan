@@ -1,8 +1,11 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { tasksApi } from "@/features/tasks/api/tasks-api";
-import type { TaskPayload, TaskQueryParams } from "@/types/api";
+import { ApiError } from "@/lib/api-client";
+import type { Task, TaskPayload, TaskQueryParams, TaskStatus } from "@/types/api";
 
 export const TASK_QUERY_KEYS = {
   all: ["tasks"] as const,
@@ -54,4 +57,37 @@ export function useDeleteTask() {
       void queryClient.invalidateQueries({ queryKey: TASK_QUERY_KEYS.all });
     },
   });
+}
+
+export function useTaskStatusUpdater() {
+  const updateTaskMutation = useUpdateTask();
+  const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
+
+  const updateStatus = useCallback(
+    async (task: Task, status: TaskStatus) => {
+      if (task.status === status) return;
+      setUpdatingTaskId(task.id);
+      try {
+        await updateTaskMutation.mutateAsync({
+          id: task.id,
+          payload: {
+            title: task.title,
+            description: task.description,
+            status,
+            dueDate: task.dueDate,
+          },
+        });
+        toast.success("Task status updated.");
+      } catch (error) {
+        toast.error(
+          error instanceof ApiError ? error.detail : "Failed to update task status."
+        );
+      } finally {
+        setUpdatingTaskId(null);
+      }
+    },
+    [updateTaskMutation]
+  );
+
+  return { updatingTaskId, updateStatus };
 }

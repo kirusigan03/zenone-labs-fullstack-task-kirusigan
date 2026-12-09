@@ -5,9 +5,10 @@ import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import { StatsCards } from "@/features/dashboard/components/stats-cards";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { useTasks } from "@/features/tasks/hooks/use-tasks";
+import { useTasks, useTaskStatusUpdater } from "@/features/tasks/hooks/use-tasks";
 import { TaskList } from "@/features/tasks/components/task-list";
 import { TaskFormDialog } from "@/features/tasks/components/task-form-dialog";
+import { DeleteTaskDialog } from "@/features/tasks/components/delete-task-dialog";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api-client";
 import type { Task } from "@/types/api";
@@ -16,6 +17,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null);
 
   const recentTasksQuery = useTasks({
     page: 0,
@@ -23,6 +25,7 @@ export default function DashboardPage() {
     sortBy: "createdAt",
     sortDir: "desc",
   });
+  const { updatingTaskId, updateStatus } = useTaskStatusUpdater();
 
   const errorMessage =
     recentTasksQuery.error instanceof ApiError
@@ -86,9 +89,12 @@ export default function DashboardPage() {
           isError={recentTasksQuery.isError}
           errorMessage={errorMessage}
           hasActiveFilters={false}
+          updatingTaskId={updatingTaskId}
           onRetry={() => void recentTasksQuery.refetch()}
           onCreateClick={handleCreate}
           onEdit={handleEdit}
+          onDelete={setDeletingTask}
+          onStatusChange={(task, status) => void updateStatus(task, status)}
         />
       </section>
 
@@ -96,6 +102,13 @@ export default function DashboardPage() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         task={editingTask}
+      />
+
+      <DeleteTaskDialog
+        task={deletingTask}
+        onOpenChange={(open) => {
+          if (!open) setDeletingTask(null);
+        }}
       />
     </div>
   );

@@ -3,17 +3,20 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useTasks } from "@/features/tasks/hooks/use-tasks";
+import { useTasks, useTaskStatusUpdater } from "@/features/tasks/hooks/use-tasks";
 import { TaskList } from "@/features/tasks/components/task-list";
 import { TaskFormDialog } from "@/features/tasks/components/task-form-dialog";
+import { DeleteTaskDialog } from "@/features/tasks/components/delete-task-dialog";
 import { ApiError } from "@/lib/api-client";
 import type { Task } from "@/types/api";
 
 export default function TasksPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null);
 
   const tasksQuery = useTasks({ page: 0, size: 20, sortBy: "createdAt", sortDir: "desc" });
+  const { updatingTaskId, updateStatus } = useTaskStatusUpdater();
   const errorMessage =
     tasksQuery.error instanceof ApiError ? tasksQuery.error.detail : undefined;
 
@@ -51,15 +54,25 @@ export default function TasksPage() {
         isError={tasksQuery.isError}
         errorMessage={errorMessage}
         hasActiveFilters={false}
+        updatingTaskId={updatingTaskId}
         onRetry={() => void tasksQuery.refetch()}
         onCreateClick={handleCreate}
         onEdit={handleEdit}
+        onDelete={setDeletingTask}
+        onStatusChange={(task, status) => void updateStatus(task, status)}
       />
 
       <TaskFormDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         task={editingTask}
+      />
+
+      <DeleteTaskDialog
+        task={deletingTask}
+        onOpenChange={(open) => {
+          if (!open) setDeletingTask(null);
+        }}
       />
     </div>
   );
