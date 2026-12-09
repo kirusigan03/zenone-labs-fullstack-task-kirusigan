@@ -11,8 +11,10 @@ import com.taskflow.task.mapper.TaskMapper;
 import com.taskflow.task.repository.TaskRepository;
 import com.taskflow.user.entity.User;
 import com.taskflow.user.repository.UserRepository;
+import jakarta.persistence.criteria.Predicate;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -20,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -87,8 +90,9 @@ public class TaskService {
         Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, resolvedSortBy));
 
-        String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim();
-        Page<Task> taskPage = taskRepository.findAllByUserWithFilters(userId, status, normalizedSearch, pageable);
+        String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim().toLowerCase();
+        Specification<Task> spec = buildTaskSpecification(userId, status, normalizedSearch);
+        Page<Task> taskPage = taskRepository.findAll(spec, pageable);
 
         List<TaskResponse> content = taskPage.getContent().stream()
                 .map(taskMapper::toResponse)
@@ -141,6 +145,26 @@ public class TaskService {
         long overdue = taskRepository.countOverdueByUserId(userId, LocalDate.now(ZoneOffset.UTC));
 
         return new TaskStatsResponse(total, todo, inProgress, completed, overdue);
+    }
+
+    private Specification<Task> buildTaskSpecification(UUID userId, TaskStatus status, String normalizedSearch) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("user").get("id"), userId));
+
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+
+            if (normalizedSearch != null) {
+                String pattern = "%" + normalizedSearch + "%";
+                Predicate titleMatch = cb.like(cb.lower(root.get("title")), pattern);
+                Predicate descriptionMatch = cb.like(cb.lower(cb.coalesce(root.get("description"), "")), pattern);
+                predicates.add(cb.or(titleMatch, descriptionMatch));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
     }
 
     private Task findOwnedTask(UUID userId, UUID taskId) {

@@ -30,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 @ExtendWith(MockitoExtension.class)
 class TaskServiceTest {
@@ -88,7 +89,8 @@ class TaskServiceTest {
         Task task = new Task("Review PR", "Check security config", TaskStatus.IN_PROGRESS, LocalDate.now().plusDays(1), owner);
         Page<Task> page = new PageImpl<>(List.of(task));
 
-        when(taskRepository.findAllByUserWithFilters(any(), any(), any(), any(Pageable.class))).thenReturn(page);
+        when(taskRepository.findAll(org.mockito.ArgumentMatchers.<Specification<Task>>any(), any(Pageable.class)))
+                .thenReturn(page);
 
         TaskPageResponse response = taskService.getTasks(userId, TaskStatus.IN_PROGRESS, "security", 0, 10, "dueDate", "asc");
 
