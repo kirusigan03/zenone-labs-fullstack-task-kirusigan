@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, ListTodo, LogOut, Menu, X } from "lucide-react";
@@ -28,8 +28,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const initials = user ? getInitials(user.name) : "U";
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] lg:flex">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#4F46E5] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-md"
+      >
+        Skip to main content
+      </a>
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-[#E2E8F0] lg:bg-white">
         <div className="flex h-16 items-center border-b border-[#E2E8F0] px-6">
@@ -102,6 +119,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation-drawer"
               aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
             >
@@ -114,7 +132,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {mobileMenuOpen && (
-            <div className="border-t border-[#E2E8F0] bg-white px-4 py-3 space-y-3">
+            <div
+              id="mobile-navigation-drawer"
+              className="border-t border-[#E2E8F0] bg-white px-4 py-3 space-y-3"
+            >
               <nav aria-label="Mobile navigation" className="space-y-1">
                 {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
                   const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -161,7 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main id="main-content" className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
       </div>
