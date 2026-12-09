@@ -171,7 +171,7 @@ cd backend
 .\mvnw.cmd clean test
 .\mvnw.cmd package
 ```
-*Note: `TaskflowBackendApplicationTests` runs under `@ActiveProfiles("test")` only when isolated Neon testing branch variables (`TEST_DATASOURCE_URL`, etc.) are provided.*
+*Note: `TaskflowBackendApplicationTests` activates under `@ActiveProfiles("test")` when OS environment variables `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` are set (verified `39/39` passing against the isolated Neon testing branch).*
 
 ### Frontend Unit Tests & Quality Checks
 ```powershell
@@ -229,8 +229,8 @@ Interactive OpenAPI 3.1 documentation is available when the backend is running:
 ## Known Limitations
 
 - In-memory rate limiting resets on backend restart and is per-instance (adequate for single-instance Render deployment; a shared store like Redis would be required for horizontal multi-instance scaling).
-- Containerized `docker compose build` / `up` execution was not run on this workstation because the Windows Docker Desktop daemon was stopped (`docker compose config` validated cleanly).
-- Automated Spring Boot context integration test (`TaskflowBackendApplicationTests`) requires an isolated Neon testing branch (`TEST_DATASOURCE_URL`) and is skipped until configured.
+- Docker images (`zenone-backend`, `zenone-frontend`) built cleanly via `docker compose build`, while `docker compose up -d` runtime verification is pending refreshed `neondb_owner` credentials for the development Neon endpoint (`ep-cold-glitter-bikkfwlm`).
+- `Backend CI` runs unit and MockMvc tests on pull requests; running the Spring Boot context integration test (`TaskflowBackendApplicationTests`) inside GitHub Actions requires configuring the `TEST_*` repository secrets.
 
 ## Live Deployment & Demo Credentials
 

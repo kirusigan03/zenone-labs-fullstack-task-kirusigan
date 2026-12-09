@@ -16,16 +16,17 @@
    - [x] Next.js 16.5 App Router, TypeScript strict mode, Tailwind CSS v4, React Hook Form + Zod, TanStack Query
    - [x] Clean responsive UI verified at `360px`, `390px`, `768px`, `1024px`, `1440px` (0 horizontal overflow; screenshots in `docs/screenshots/`)
    - [x] Runtime same-origin proxy (`/api/[...path]/route.ts`) + accessibility skip link & Escape handling
-4. **Backend & Database**:
+4. **Backend, Database & Isolated Testing**:
    - [x] Spring Boot 4.2.0, Java 21 LTS, Neon PostgreSQL (`sslmode=require`), Flyway `V1__init_schema.sql`, Hibernate `validate`, Swagger UI, `/health`, RFC 9457 `ProblemDetail`
+   - [x] Isolated Neon testing branch (`ep-solitary-dust-bixx3pla`) verified with `TaskflowBackendApplicationTests` (**39/39 backend tests passed, 0 failed, 0 skipped**) and JAR packaged (`BUILD SUCCESS`)
 5. **Docker, CI & Documentation**:
    - [x] `frontend/Dockerfile`, `backend/Dockerfile`, `docker-compose.yml`: `docker compose config -q` and `docker compose build` passed for both images
    - [x] `.github/workflows/frontend-ci.yml` (`success`) and `.github/workflows/backend-ci.yml` (`success`) verified on GitHub Actions
    - [x] `README.md`, `docs/DEPLOYMENT.md`, `docs/TECHNICAL_WALKTHROUGH.md`, `render.yaml`, `application-prod.yml`, `application-test.yml`
    - [x] Public GitHub repository connected & pushed: `https://github.com/kirusigan03/zenone-labs-fullstack-task-kirusigan.git`
-   - [x] Git hygiene verified: commits `#1`–`#54` follow `#<task-number>, <short description>`, no `.env`, `.env.local`, `*.pdf`, or secrets in tracked files or Git history
+   - [x] Git hygiene verified: commits `#1`–`#56` follow `#<task-number>, <short description>`, no `.env`, `.env.local`, `*.pdf`, or secrets in tracked files or Git history
 
 ## Remaining Blockers / External Prerequisites
-- [ ] **Refresh Neon Password (`backend/.env`)**: Neon currently returns `SQL State 28P01: password authentication failed for user 'neondb_owner'` (reproduced in both Docker container and direct Windows `mvnw.cmd spring-boot:run`), blocking `docker compose up -d` container health + containerized Playwright verification until the current Neon password is updated in `backend/.env`.
-- [ ] **Isolated Neon Testing Branch**: Provide `TEST_DATASOURCE_URL` and `TEST_*` secrets locally and in GitHub Secrets so `TaskflowBackendApplicationTests` (`1 skipped` out of `39`) runs against an isolated testing branch.
+- [ ] **Refresh Development Neon Password (`backend/.env`)**: Development endpoint `ep-cold-glitter-bikkfwlm` returns `SQL State 28P01: password authentication failed for user 'neondb_owner'` in both Docker and direct host `mvnw.cmd spring-boot:run`, blocking `docker compose up -d` container health + containerized Playwright E2E until refreshed dev credentials are provided.
+- [ ] **GitHub Actions `TEST_*` Repository Secrets**: Add `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, `TEST_FLYWAY_PASSWORD` in GitHub repository Settings -> Secrets and variables -> Actions so `TaskflowBackendApplicationTests` also executes inside remote `Backend CI` (locally verified `39/39`).
 - [ ] **Phase 4 Production Deployment (December 12, 2026)**: Deploy to Vercel + Render + Neon and populate live URLs & demo credentials in `README.md`.
