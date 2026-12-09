@@ -17,6 +17,7 @@ import com.taskflow.common.exception.ResourceNotFoundException;
 import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
+import com.taskflow.task.dto.TaskStatsResponse;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.service.TaskService;
 import java.time.Instant;
@@ -201,5 +202,19 @@ class TaskControllerTest {
         mockMvc.perform(delete("/tasks/" + taskId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Resource Not Found"));
+    }
+
+    @Test
+    void getTaskStats_returnsStats() throws Exception {
+        TaskStatsResponse stats = new TaskStatsResponse(8, 3, 2, 3, 1);
+        when(taskService.getTaskStats(userId)).thenReturn(stats);
+
+        mockMvc.perform(get("/tasks/stats"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(8))
+                .andExpect(jsonPath("$.todo").value(3))
+                .andExpect(jsonPath("$.inProgress").value(2))
+                .andExpect(jsonPath("$.completed").value(3))
+                .andExpect(jsonPath("$.overdue").value(1));
     }
 }

@@ -4,12 +4,15 @@ import com.taskflow.common.exception.ResourceNotFoundException;
 import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
+import com.taskflow.task.dto.TaskStatsResponse;
 import com.taskflow.task.entity.Task;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.mapper.TaskMapper;
 import com.taskflow.task.repository.TaskRepository;
 import com.taskflow.user.entity.User;
 import com.taskflow.user.repository.UserRepository;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -127,6 +130,17 @@ public class TaskService {
     public void deleteTask(UUID userId, UUID taskId) {
         Task task = findOwnedTask(userId, taskId);
         taskRepository.delete(task);
+    }
+
+    @Transactional(readOnly = true)
+    public TaskStatsResponse getTaskStats(UUID userId) {
+        long total = taskRepository.countByUserId(userId);
+        long todo = taskRepository.countByUserIdAndStatus(userId, TaskStatus.TODO);
+        long inProgress = taskRepository.countByUserIdAndStatus(userId, TaskStatus.IN_PROGRESS);
+        long completed = taskRepository.countByUserIdAndStatus(userId, TaskStatus.COMPLETED);
+        long overdue = taskRepository.countOverdueByUserId(userId, LocalDate.now(ZoneOffset.UTC));
+
+        return new TaskStatsResponse(total, todo, inProgress, completed, overdue);
     }
 
     private Task findOwnedTask(UUID userId, UUID taskId) {

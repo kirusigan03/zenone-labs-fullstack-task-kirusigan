@@ -3,6 +3,7 @@ package com.taskflow.task.controller;
 import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
+import com.taskflow.task.dto.TaskStatsResponse;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.service.TaskService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -46,6 +47,12 @@ public class TaskController {
             @RequestParam(defaultValue = "desc") String sortDir
     ) {
         return ResponseEntity.ok(taskService.getTasks(userId, status, search, page, size, sortBy, sortDir));
+    }
+
+    @GetMapping("/stats")
+    @Operation(summary = "Get task summary statistics for the authenticated user")
+    public ResponseEntity<TaskStatsResponse> getTaskStats(@AuthenticationPrincipal UUID userId) {
+        return ResponseEntity.ok(taskService.getTaskStats(userId));
     }
 
     @GetMapping("/{id}")

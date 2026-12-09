@@ -10,6 +10,7 @@ import com.taskflow.common.exception.ResourceNotFoundException;
 import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
+import com.taskflow.task.dto.TaskStatsResponse;
 import com.taskflow.task.entity.Task;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.mapper.TaskMapper;
@@ -170,5 +171,23 @@ class TaskServiceTest {
         when(taskRepository.findByIdAndUserId(taskId, userId)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> taskService.deleteTask(userId, taskId));
+    }
+
+    @Test
+    void getTaskStats_returnsUserSpecificCounts() {
+        UUID userId = UUID.randomUUID();
+        when(taskRepository.countByUserId(userId)).thenReturn(10L);
+        when(taskRepository.countByUserIdAndStatus(userId, TaskStatus.TODO)).thenReturn(4L);
+        when(taskRepository.countByUserIdAndStatus(userId, TaskStatus.IN_PROGRESS)).thenReturn(3L);
+        when(taskRepository.countByUserIdAndStatus(userId, TaskStatus.COMPLETED)).thenReturn(3L);
+        when(taskRepository.countOverdueByUserId(any(), any())).thenReturn(2L);
+
+        TaskStatsResponse stats = taskService.getTaskStats(userId);
+
+        assertEquals(10L, stats.total());
+        assertEquals(4L, stats.todo());
+        assertEquals(3L, stats.inProgress());
+        assertEquals(3L, stats.completed());
+        assertEquals(2L, stats.overdue());
     }
 }
