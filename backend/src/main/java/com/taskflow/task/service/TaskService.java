@@ -108,6 +108,21 @@ public class TaskService {
         return taskMapper.toResponse(task);
     }
 
+    @Transactional
+    public TaskResponse updateTask(UUID userId, UUID taskId, TaskRequest request) {
+        Task task = findOwnedTask(userId, taskId);
+
+        task.setTitle(request.title().trim());
+        task.setDescription(request.description() != null ? request.description().trim() : null);
+        if (request.status() != null) {
+            task.setStatus(request.status());
+        }
+        task.setDueDate(request.dueDate());
+
+        Task updatedTask = taskRepository.save(task);
+        return taskMapper.toResponse(updatedTask);
+    }
+
     private Task findOwnedTask(UUID userId, UUID taskId) {
         return taskRepository.findByIdAndUserId(taskId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Task not found"));

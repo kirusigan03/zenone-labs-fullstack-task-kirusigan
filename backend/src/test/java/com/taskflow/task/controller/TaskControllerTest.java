@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -145,5 +146,38 @@ class TaskControllerTest {
         mockMvc.perform(get("/tasks/" + taskId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Resource Not Found"));
+    }
+
+    @Test
+    void updateTask_returnsUpdatedTask() throws Exception {
+        UUID taskId = UUID.randomUUID();
+        TaskResponse updated = new TaskResponse(
+                taskId,
+                "Updated title",
+                "Updated description",
+                TaskStatus.COMPLETED,
+                LocalDate.of(2026, 12, 12),
+                false,
+                Instant.now(),
+                Instant.now()
+        );
+
+        when(taskService.updateTask(eq(userId), eq(taskId), any(TaskRequest.class))).thenReturn(updated);
+
+        String body = """
+                {
+                  "title": "Updated title",
+                  "description": "Updated description",
+                  "status": "COMPLETED",
+                  "dueDate": "2026-12-12"
+                }
+                """;
+
+        mockMvc.perform(put("/tasks/" + taskId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Updated title"))
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
     }
 }

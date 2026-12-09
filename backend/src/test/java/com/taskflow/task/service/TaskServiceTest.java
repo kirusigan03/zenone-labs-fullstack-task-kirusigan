@@ -116,4 +116,36 @@ class TaskServiceTest {
 
         assertThrows(ResourceNotFoundException.class, () -> taskService.getTaskById(userId, taskId));
     }
+
+    @Test
+    void updateTask_updatesFieldsAndStatusForOwnedTask() {
+        UUID userId = UUID.randomUUID();
+        UUID taskId = UUID.randomUUID();
+        User owner = new User("Kirusigan", "kirusigan@example.com", "hashed");
+        Task existing = new Task("Old title", "Old desc", TaskStatus.TODO, LocalDate.now().plusDays(2), owner);
+
+        when(taskRepository.findByIdAndUserId(taskId, userId)).thenReturn(Optional.of(existing));
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LocalDate newDueDate = LocalDate.now().plusDays(5);
+        TaskRequest updateRequest = new TaskRequest("  New title  ", "  Updated desc  ", TaskStatus.COMPLETED, newDueDate);
+
+        TaskResponse response = taskService.updateTask(userId, taskId, updateRequest);
+
+        assertEquals("New title", response.title());
+        assertEquals("Updated desc", response.description());
+        assertEquals(TaskStatus.COMPLETED, response.status());
+        assertEquals(newDueDate, response.dueDate());
+    }
+
+    @Test
+    void updateTask_throwsWhenNotOwnedOrMissing() {
+        UUID userId = UUID.randomUUID();
+        UUID taskId = UUID.randomUUID();
+        when(taskRepository.findByIdAndUserId(taskId, userId)).thenReturn(Optional.empty());
+
+        TaskRequest updateRequest = new TaskRequest("New title", "Desc", TaskStatus.IN_PROGRESS, null);
+
+        assertThrows(ResourceNotFoundException.class, () -> taskService.updateTask(userId, taskId, updateRequest));
+    }
 }
