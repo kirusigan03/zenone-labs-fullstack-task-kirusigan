@@ -1,70 +1,55 @@
 # Development Progress — TaskFlow
 
 ## Current Status
-- **Phase**: Phase 1 — Project Foundation, Backend and Database (**Live Verified against Neon PostgreSQL**)
-- **Latest Code Commit**: `#20` (`60cc6a3`) — pending `#21` documentation commit
-- **Current Blockers**:
-  1. **Isolated Neon Testing Branch**: `TaskflowBackendApplicationTests` is intentionally gated on an OS `SPRING_DATASOURCE_URL` environment variable so database-modifying `@SpringBootTest` runs do not target the development Neon database. A dedicated Neon testing branch URL/credentials will enable automated DB integration tests in CI/Phase 3.
-  2. **GitHub Remote**: Local commits are on `main`; remote `origin` (`zenone-labs-fullstack-task-kirusigan`) has not been pushed yet.
+- **Phase**: Phase 2 — Professional Frontend Development and Backend Integration (**Complete & Live Verified**)
+- **Latest Code Commit**: `#35` (`4278769`) — pending `#36` documentation commit
+- **Outstanding Items**:
+  1. **Isolated Neon Testing Branch**: `TaskflowBackendApplicationTests` remains skipped (`1 skipped` out of `38` backend tests) until a dedicated Neon testing branch URL/credentials are configured in the environment.
+  2. **GitHub Remote**: Local commits `#1`–`#36` are on `main`; remote `origin` (`zenone-labs-fullstack-task-kirusigan`) has not been configured or pushed yet.
+  3. **Docker & Production Deployment**: Scheduled for Phase 3 (Dec 11) and Phase 4 (Dec 12, 2026).
 
-## Completed & Verified Features
-1. **Project Governance & Monorepo Structure**: `PROJECT_RULES.md`, `REQUIREMENTS_CHECKLIST.md`, `DEVELOPMENT_PROGRESS.md`, `.gitignore`, `README.md`.
-2. **Next.js Frontend Foundation**: `frontend/` initialized with Next.js App Router, TypeScript, Tailwind CSS, ESLint.
-3. **Spring Boot Backend Foundation**: `backend/` with Spring Boot `4.2.0`, Java `21 LTS`, Maven Wrapper, `jjwt` `0.12.6`, `springdoc-openapi-starter-webmvc-ui` `2.8.5`.
-4. **Neon PostgreSQL & Flyway Integration (Live Verified)**:
-   - Automatic `.env` loading (`spring.config.import: optional:file:.env[.properties]...`), `PORT` & `FRONTEND_URL` support.
-   - `Flyway` validated and applied `V1__init_schema.sql` against direct Neon endpoint (`PostgreSQL 18.7`, schema `public` at version `1`).
-   - `HikariPool-1` connected to pooled Neon endpoint (`sslmode=require`) and Hibernate `ddl-auto: validate` passed.
-5. **Authentication & Security (Live Verified)**:
-   - `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/csrf`.
-   - BCrypt password hashing, `HttpOnly` JWT cookie (`taskflow_token`), `XSRF-TOKEN` / `X-XSRF-TOKEN` CSRF protection for cookie-authenticated mutations (with `NullAuthenticatedSessionStrategy` preventing stateless CSRF rotation), `accessDeniedHandler` returning RFC 9457 JSON `403`, `UserRepository`-backed `UserDetailsService`, IP rate limiting, and security headers.
-6. **Task Management APIs (Live Verified)**:
-   - `POST /tasks`, `GET /tasks`, `GET /tasks/{id}`, `PUT /tasks/{id}`, `DELETE /tasks/{id}`, `GET /tasks/stats`.
-   - Dynamic JPA `Specification<Task>` filtering (`status`, case-insensitive `search` on title/description — fixing PostgreSQL `lower(bytea)` null parameter typing), pagination, sort-field allowlist, overdue detection, user-specific dashboard stats, strict cross-user ownership isolation (`404 Not Found`), and Neon persistence verified across backend restart.
+## Phase 2 Completed Features
+- **Design System & UI Primitives** (`#22`): Configured Tailwind v4 light palette (`#F8FAFC`, `#FFFFFF`, `#4F46E5`, `#0F172A`, `#64748B`, `#E2E8F0`, `#16A34A`, `#D97706`, `#DC2626`), Inter + Geist Mono fonts, reduced-motion support, and reusable primitives (`Button`, `Input`, `Textarea`, `Label`, `Badge`, `Card`, `Dialog`, `Skeleton`).
+- **Typed API Client & Same-Origin Proxy** (`#23`): Configured `/api/:path*` rewrite in `frontend/next.config.ts`, `frontend/.env.example`, TypeScript API contracts (`src/types/api.ts`), and `apiRequest` (`src/lib/api-client.ts`) with `credentials: "include"`, automatic `X-XSRF-TOKEN` handling, single `403` CSRF refresh retry, RFC 9457 `ApiError`, and `401` handler.
+- **Authentication & Session Management** (`#24`–`#26`): Built `authApi`, Zod schemas, `AuthProvider` / `useAuth`, `ProtectedRoute`, `/login` screen, and `/register` screen. Verified no JWT tokens are stored in `localStorage`/`sessionStorage`, session restores via `GET /auth/me` on reload, and logout clears all TanStack Query caches.
+- **Protected Dashboard & Statistics** (`#27`–`#28`): Built responsive `AppShell` (desktop sidebar + mobile collapsible header), `/dashboard` welcome view, and `StatsCards` powered by `GET /tasks/stats`.
+- **Full Task Management Workspace** (`#29`–`#32`): Built responsive `TaskList` (desktop table + mobile cards), timezone-safe `formatDueDate`, `TaskStatusBadge`, reusable `TaskFormDialog` (create & edit), inline status updates (`useTaskStatusUpdater`), `DeleteTaskDialog`, `useDebounce` search, `TaskToolbar` (status filter, sort field, sort direction, clear filters, result count), and `TaskPagination`.
+- **Frontend Unit & E2E Testing** (`#33`–`#35`): Added Vitest + React Testing Library suites (`tests/auth.test.tsx`, `tests/tasks.test.tsx`) and real-browser Playwright E2E suite (`tests/e2e/taskflow.spec.ts`) plus visual screenshots in `docs/screenshots/`.
 
-## Live Verification Summary (`http://localhost:8080` + Neon `neondb`)
-- `GET /health` -> `200 OK` (`{"status":"UP","service":"taskflow-backend"}`)
-- `GET /v3/api-docs` & `GET /swagger-ui/index.html` -> `200 OK` (OpenAPI `3.1.0`)
-- Unauthenticated `GET /tasks` -> `401 Unauthorized`
-- `POST /auth/register` -> `201 Created` (`HttpOnly` cookie set); duplicate email -> `409 Conflict`
-- Invalid `POST /auth/login` -> `401 Unauthorized`
-- Cookie mutation without `X-XSRF-TOKEN` -> `403 Forbidden` (ProblemDetail JSON)
-- `POST /auth/logout` -> clears session (`GET /auth/me` -> `401`); `POST /auth/login` restores `GET /auth/me`
-- Validation (`POST /tasks` with blank title) -> `400 Bad Request`
-- `POST /tasks`, `GET /tasks` (with/without `search`, `status`, pagination, sorting), `GET /tasks/{id}`, `PUT /tasks/{id}`, `GET /tasks/stats` (`overdue=1`), `DELETE /tasks/{id}` -> all verified
-- Cross-user `GET`/`PUT`/`DELETE` by a second user -> `404 Not Found`
-- Restart persistence: stopped and restarted Spring Boot; verified updated task persisted in Neon PostgreSQL, then deleted disposable smoke task.
+## Phase 2 Verification Results
+- **Frontend Unit Tests (`npm test`)**: `2` test files passed, **`15 passed`**, `0` failed (`tests/auth.test.tsx`: 8, `tests/tasks.test.tsx`: 7).
+- **TypeScript (`npm run typecheck`)**: `tsc --noEmit` passed with `0` errors.
+- **ESLint (`npm run lint`)**: `eslint` passed with `0` errors.
+- **Production Build (`npm run build`)**: `next build` succeeded, generating `/`, `/dashboard`, `/login`, `/register`, `/tasks`.
+- **Playwright Real-Browser E2E (`npx playwright test`)**: **`1 passed`** (`20.8s`) against live Next.js (`http://localhost:3000`) -> Spring Boot (`http://localhost:8080`) -> Neon PostgreSQL (`neondb`), verifying:
+  - Protected route redirect to `/login`
+  - Registration (`POST /auth/register`), no tokens in `localStorage`/`sessionStorage`
+  - Task creation (`POST /tasks`), dashboard statistics (`GET /tasks/stats`)
+  - Task editing (`PUT /tasks/{id}`), inline status updates, search, status filtering, clear filters
+  - Browser refresh session restoration (`GET /auth/me`)
+  - Responsive layouts with zero horizontal overflow at `360px`, `390px`, `768px`, `1024px`, and `1440px`
+  - Task deletion confirmation (`DELETE /tasks/{id}`), empty state, logout (`POST /auth/logout`), and re-login (`POST /auth/login`)
+- **Backend Automated Tests (Phase 1)**: `.\mvnw.cmd clean test` — `38` tests (`37 passed`, `0 failed`, `0 errors`, `1 skipped` awaiting isolated Neon testing branch).
 
-## Automated Test & Build Results
-Command: `.\mvnw.cmd clean test` and `.\mvnw.cmd package -DskipTests`
-- `AuthControllerTest`: 5 passed, 0 failed, 0 skipped
-- `AuthServiceTest`: 6 passed, 0 failed, 0 skipped
-- `JwtServiceTest`: 2 passed, 0 failed, 0 skipped
-- `SecurityFilterChainTest`: 7 passed (including consecutive CSRF cookie mutations), 0 failed, 0 skipped
-- `TaskControllerTest`: 8 passed, 0 failed, 0 skipped
-- `TaskServiceTest`: 10 passed, 0 failed, 0 skipped
-- `TaskflowBackendApplicationTests`: 1 skipped (awaiting isolated Neon testing branch env var)
-- **Total**: 38 tests — **37 passed**, **0 failed**, **0 errors**, **1 skipped**
-- **JAR Package**: `backend/target/taskflow-backend-0.0.1-SNAPSHOT.jar` (`BUILD SUCCESS`)
+## Captured Screenshots (`docs/screenshots/`)
+- `login-desktop.png` (1440x900)
+- `dashboard-desktop.png` (1440x900)
+- `tasks-desktop.png` (1440x900)
+- `dashboard-mobile-390.png` (390x844)
+- `tasks-mobile-390.png` (390x844)
 
-## Git Commit History
-- `7d3853d` `#1, initialize project structure and development rules`
-- `722633c` `#2, initialize Next.js frontend`
-- `c1a785f` `#3, initialize Spring Boot backend`
-- `1fd881d` `#4, configure Neon PostgreSQL and Flyway migrations`
-- `a0a10cc` `#5, implement user entity and repository`
-- `c50c85e` `#6, implement authentication, JWT security, and error handling`
-- `1d9e741` `#7, implement task entity, repository, DTOs, and mapper`
-- `d57e79b` `#8, implement task creation API`
-- `d4c2603` `#9, implement task retrieval API with filtering, search, pagination, and sorting`
-- `e0e3823` `#10, implement task update API`
-- `3174fc4` `#11, implement task deletion API`
-- `36a6cae` `#12, implement task statistics API`
-- `9c2f225` `#13, configure Swagger OpenAPI and public health endpoint`
-- `9b87119` `#14, enhance CSRF protection, security headers, and auth rate limiting`
-- `0b30f8b` `#15, add auth, JWT, and security unit and MockMvc tests`
-- `c7e1f25` `#16, update Phase 1 requirements checklist and development progress`
-- `d4a593b` `#17, configure Spring Boot env loading, PORT, and FRONTEND_URL support`
-- `ac975a8` `#18, fix 403 ProblemDetail handling, profile config, and UserDetailsService bean`
-- `ce10b4c` `#19, prevent CSRF token rotation on stateless JWT requests`
-- `60cc6a3` `#20, fix PostgreSQL lower(bytea) filter query using JPA Specifications`
+## Git Commit History (Phase 2)
+- `58f3704` `#22, configure frontend dependencies and design system`
+- `45f6f5d` `#23, implement typed API client and backend proxy`
+- `0b7bbaf` `#24, implement authentication and session management`
+- `2667c82` `#25, implement professional login screen`
+- `b277fcd` `#26, implement registration screen`
+- `27b818f` `#27, implement protected dashboard layout`
+- `fb493e4` `#28, implement dashboard statistics`
+- `4bd4cd9` `#29, implement responsive task list and due date formatting`
+- `6e08759` `#30, implement task creation and editing dialog`
+- `1e8071e` `#31, implement status updates and task deletion confirmation`
+- `75e2401` `#32, implement task search, filtering, sorting, and pagination`
+- `430d2ba` `#33, add frontend authentication and API client tests`
+- `01ffd80` `#34, add frontend task management tests`
+- `4278769` `#35, verify full-stack Playwright integration and toast UX`
