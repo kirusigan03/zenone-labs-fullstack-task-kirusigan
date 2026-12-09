@@ -1,76 +1,243 @@
-# TaskFlow — ZenOne Labs Full Stack Developer Internship Assessment
+# TaskFlow
 
-A Task Management Web Application built with **Next.js (App Router, TypeScript)**, **Spring Boot (Java 21 LTS)**, and **Neon PostgreSQL**.
+A full-stack task management web application built for the **ZenOne Labs Full Stack Developer Internship Assessment**, featuring a Next.js App Router frontend, a Spring Boot 4 (Java 21) modular monolith backend, and Neon serverless PostgreSQL.
+
+## Features
+
+- **Secure Authentication & Session Management**: User registration, login, session restoration (`GET /auth/me`), and logout using BCrypt password hashing and `HttpOnly` JWT cookies.
+- **CSRF & Abuse Protection**: Cookie-authenticated mutations protected with `XSRF-TOKEN` / `X-XSRF-TOKEN` validation, IP-based authentication rate limiting, strict security headers, and restricted CORS.
+- **User-Scoped Task CRUD**: Create, view, edit, update status (`TODO`, `IN_PROGRESS`, `COMPLETED`), and delete tasks with strict server-side ownership enforcement (`@AuthenticationPrincipal UUID`).
+- **Search, Filtering, Sorting & Pagination**: Server-side JPA Specification filtering by status and case-insensitive title/description search, allowlisted sorting (`createdAt`, `dueDate`, `updatedAt`, `title`), and paginated responses.
+- **Dashboard Statistics & Overdue Tracking**: Real-time counts (`total`, `todo`, `inProgress`, `completed`, `overdue`) and date-only due date formatting without timezone drift.
+- **Responsive SaaS UI**: Clean light-mode interface built with Tailwind CSS, Radix Dialog, React Hook Form, Zod, and TanStack Query, verified across `360px` to `1440px` viewports.
 
 ## Technology Stack
-- **Frontend**: Next.js 16.5 (App Router, TypeScript strict mode), Tailwind CSS v4, Radix Dialog + shadcn-style UI components, Lucide React, React Hook Form, Zod, TanStack Query, Sonner, Vitest + React Testing Library, Playwright
-- **Backend**: Java 21 LTS, Spring Boot 4.2.0, Spring Web, Spring Security, Spring Data JPA, Hibernate, Jakarta Bean Validation, JWT (`jjwt` 0.12.6), BCrypt, Flyway, Springdoc OpenAPI / Swagger UI (`2.8.5`), Spring Boot Actuator
-- **Database**: Neon PostgreSQL (`sslmode=require`, pooled runtime + direct Flyway migrations)
 
-## Repository Structure
-- `frontend/` — Next.js App Router frontend
-- `backend/` — Spring Boot modular monolith backend (`auth`, `user`, `task`, `security`, `config`, `common`)
-- `docs/screenshots/` — Desktop and mobile verification screenshots
-- `PROJECT_RULES.md` — Project rules and governance
-- `REQUIREMENTS_CHECKLIST.md` — Assessment requirements & verification checklist
-- `DEVELOPMENT_PROGRESS.md` — Implementation progress, test results, and commit history
+| Layer | Technologies |
+|---|---|
+| **Frontend** | Next.js 16.5 (App Router), TypeScript (strict), Tailwind CSS v4, Radix Dialog, Lucide React, React Hook Form, Zod, TanStack Query, Sonner |
+| **Backend** | Java 21 LTS, Spring Boot 4.2.0, Spring Web, Spring Security, Spring Data JPA, Hibernate 7, Jakarta Validation, JJWT 0.12.6, BCrypt, Flyway, Springdoc OpenAPI 2.8.5, Actuator |
+| **Database** | Neon PostgreSQL (`sslmode=require`, HikariCP pooled runtime + direct Flyway migrations) |
+| **Testing** | JUnit 5, Mockito, MockMvc, Vitest, React Testing Library, Playwright |
+| **DevOps** | Docker, Docker Compose, GitHub Actions CI, Vercel (planned), Render (planned) |
 
-## Setup & Run Instructions
+## Architecture
+
+```text
+Browser (Next.js UI)
+   │  Same-origin HTTPS + HttpOnly JWT Cookie + X-XSRF-TOKEN
+   ▼
+Next.js App Router (/api/[...path] runtime proxy)
+   │  Forwards requests & Set-Cookie headers to BACKEND_URL
+   ▼
+Spring Boot Modular Monolith (Java 21)
+   ├── Security Filter Chain (RateLimit -> CSRF -> JWT Auth Filter)
+   ├── Auth / Task Controllers & Services (Ownership & Validation)
+   └── HikariCP Pool ──► Neon PostgreSQL (Pooled Runtime)
+   └── Flyway        ──► Neon PostgreSQL (Direct Schema Migrations)
+```
+
+## Application Screenshots
+
+### Desktop (`1440x900`)
+| Login | Registration |
+|---|---|
+| ![Login Screen](docs/screenshots/login-desktop.png) | ![Registration Screen](docs/screenshots/register-desktop.png) |
+
+| Dashboard | All Tasks |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard-desktop.png) | ![All Tasks](docs/screenshots/tasks-desktop.png) |
+
+### Mobile (`390x844`)
+| Mobile Dashboard | Mobile All Tasks |
+|---|---|
+| <img src="docs/screenshots/dashboard-mobile-390.png" alt="Mobile Dashboard" width="280" /> | <img src="docs/screenshots/tasks-mobile-390.png" alt="Mobile All Tasks" width="280" /> |
+
+## Project Structure
+
+```text
+ZenOne/
+├── .github/workflows/       # Frontend & Backend CI workflows
+├── backend/                 # Spring Boot 4.2.0 / Java 21 API
+│   ├── src/main/java/com/taskflow/
+│   │   ├── auth/            # Auth controller, service, DTOs
+│   │   ├── user/            # User entity & repository
+│   │   ├── task/            # Task entity, specs, mapper, service, controller
+│   │   ├── security/        # JWT, CSRF, rate limiter, SecurityConfig
+│   │   ├── config/          # OpenAPI / Swagger config
+│   │   └── common/          # Health controller & RFC 9457 exception handler
+│   ├── src/main/resources/db/migration/
+│   └── Dockerfile
+├── frontend/                # Next.js App Router UI
+│   ├── src/app/
+│   │   ├── (auth)/          # /login, /register
+│   │   ├── (dashboard)/     # /dashboard, /tasks
+│   │   └── api/[...path]/   # Runtime same-origin proxy to BACKEND_URL
+│   ├── src/features/        # Auth, dashboard, and task modules
+│   ├── src/components/      # Layout shell & reusable UI primitives
+│   ├── tests/               # Vitest unit tests & Playwright E2E suite
+│   └── Dockerfile
+├── docs/                    # Screenshots & deployment guide
+├── docker-compose.yml       # Multi-container local stack (connects to Neon)
+├── render.yaml              # Render backend blueprint
+├── PROJECT_RULES.md
+├── REQUIREMENTS_CHECKLIST.md
+└── DEVELOPMENT_PROGRESS.md
+```
+
+## Prerequisites
+
+- **Java 21 LTS** (Maven Wrapper included in `backend/`)
+- **Node.js 22+** and **npm**
+- **Neon PostgreSQL** database (pooled and direct connection strings)
+- **Docker & Docker Compose** (optional, for containerized execution)
+
+## Local Development Setup
 
 ### 1. Backend (`backend/`)
-1. Copy `backend/.env.example` to `backend/.env` (excluded from Git via `.gitignore`) and fill in your Neon PostgreSQL credentials and a secure 256-bit+ `JWT_SECRET`:
-   - `SPRING_DATASOURCE_URL` — Neon pooled endpoint (`?sslmode=require`)
-   - `SPRING_FLYWAY_URL` — Neon direct endpoint (`?sslmode=require`)
-   - `JWT_SECRET` — Cryptographically random secret
-2. Start the Spring Boot backend:
+1. Copy `backend/.env.example` to `backend/.env`:
+   ```powershell
+   Copy-Item backend\.env.example backend\.env
+   ```
+2. Populate `backend/.env` with your Neon PostgreSQL credentials and a secure 256-bit+ `JWT_SECRET`.
+3. Run the Spring Boot backend:
    ```powershell
    cd backend
    .\mvnw.cmd spring-boot:run
    ```
-3. Run unit & MockMvc tests / build JAR:
-   ```powershell
-   .\mvnw.cmd clean test
-   .\mvnw.cmd package
-   ```
 
 ### 2. Frontend (`frontend/`)
 1. Copy `frontend/.env.example` to `frontend/.env.local` (`BACKEND_URL=http://localhost:8080`).
-2. Install dependencies and start the development server:
+2. Install dependencies and start Next.js:
    ```powershell
    cd frontend
-   npm install
+   npm ci
    npm run dev
    ```
-3. Run frontend tests, typecheck, lint, and production build:
-   ```powershell
-   npm test
-   npm run typecheck
-   npm run lint
-   npm run build
-   ```
-4. Run Playwright E2E tests (with backend on `:8080` and frontend on `:3000`):
-   ```powershell
-   npx playwright test
-   ```
+3. Open `http://localhost:3000`.
 
-## API Documentation
-When running locally on port `8080`:
+## Neon PostgreSQL Configuration
+
+- **Runtime queries** use the Neon **pooled** hostname (`-pooler`) via `SPRING_DATASOURCE_URL` with `?sslmode=require` and HikariCP (`maximum-pool-size: 10`, `minimum-idle: 2`).
+- **Schema migrations** use the Neon **direct** hostname via `SPRING_FLYWAY_URL` with `?sslmode=require` to avoid PgBouncer advisory-lock conflicts.
+- Hibernate runs with `ddl-auto: validate` and UTC JDBC timestamps.
+
+## Environment Variable Reference
+
+### Backend (`backend/.env.example`)
+| Variable | Purpose |
+|---|---|
+| `SPRING_DATASOURCE_URL` | Neon pooled JDBC URL (`?sslmode=require`) |
+| `SPRING_DATASOURCE_USERNAME` | Neon database username |
+| `SPRING_DATASOURCE_PASSWORD` | Neon database password |
+| `SPRING_FLYWAY_URL` | Neon direct JDBC URL (`?sslmode=require`) |
+| `SPRING_FLYWAY_USER` | Neon migration username |
+| `SPRING_FLYWAY_PASSWORD` | Neon migration password |
+| `JWT_SECRET` | Cryptographically random 256-bit+ signing key |
+| `JWT_EXPIRATION_MS` | JWT lifetime in milliseconds (default `86400000`) |
+| `SPRING_PROFILES_ACTIVE` | `dev` locally, `prod` in production |
+| `PORT` | HTTP server port (default `8080`) |
+| `FRONTEND_URL` / `APP_CORS_ALLOWED_ORIGINS` | Allowed CORS origin(s) |
+| `APP_COOKIE_SECURE` | `false` locally, `true` in production HTTPS |
+| `APP_COOKIE_SAME_SITE` | `Lax` (compatible with same-origin proxy) |
+| `FORWARD_HEADERS_STRATEGY` | `none` locally, `framework` behind reverse proxies |
+
+### Frontend (`frontend/.env.example`)
+| Variable | Purpose |
+|---|---|
+| `BACKEND_URL` | Spring Boot API base URL read at runtime by `/api/[...path]` |
+
+## Database Migrations
+
+Flyway executes versioned SQL migrations from `backend/src/main/resources/db/migration/`:
+- `V1__init_schema.sql`: Creates `users` and `tasks` tables with UUID primary keys, unique email constraint, foreign key cascade, status check constraint (`TODO`, `IN_PROGRESS`, `COMPLETED`), UTC timestamps, `DATE` due dates, and composite ownership indexes (`idx_tasks_user_id`, `idx_tasks_user_status`, `idx_tasks_user_due_date`, `idx_tasks_user_created_at`).
+
+## Docker Setup
+
+Ensure `backend/.env` is configured with your Neon credentials, then build and run the frontend and backend containers (no local database container is used):
+
+```bash
+docker compose config
+docker compose build
+docker compose up -d
+docker compose ps
+```
+
+## Testing Instructions
+
+### Backend Tests
+```powershell
+cd backend
+.\mvnw.cmd clean test
+.\mvnw.cmd package
+```
+*Note: `TaskflowBackendApplicationTests` runs under `@ActiveProfiles("test")` only when isolated Neon testing branch variables (`TEST_DATASOURCE_URL`, etc.) are provided.*
+
+### Frontend Unit Tests & Quality Checks
+```powershell
+cd frontend
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+### Playwright Full-Stack E2E Tests
+With the backend running on `:8080` and frontend running on `:3000`:
+```powershell
+cd frontend
+npx playwright test
+```
+
+## REST API Documentation
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `GET` | `/health` | Public | Safe service health status |
+| `GET` | `/auth/csrf` | Public | Issue `XSRF-TOKEN` cookie |
+| `POST` | `/auth/register` | Public | Register user & set `HttpOnly` JWT cookie |
+| `POST` | `/auth/login` | Public | Authenticate user & set `HttpOnly` JWT cookie |
+| `POST` | `/auth/logout` | Public | Clear `taskflow_token` cookie |
+| `GET` | `/auth/me` | Authenticated | Return current authenticated user |
+| `GET` | `/tasks` | Authenticated | List owned tasks (`status`, `search`, `page`, `size`, `sortBy`, `sortDir`) |
+| `GET` | `/tasks/stats` | Authenticated | Return user's `total`, `todo`, `inProgress`, `completed`, `overdue` counts |
+| `GET` | `/tasks/{id}` | Authenticated | Get single owned task (`404` if missing or owned by another user) |
+| `POST` | `/tasks` | Authenticated | Create task for authenticated user |
+| `PUT` | `/tasks/{id}` | Authenticated | Update owned task fields and status |
+| `DELETE` | `/tasks/{id}` | Authenticated | Delete owned task (`204 No Content`) |
+
+## Swagger Documentation
+
+Interactive OpenAPI 3.1 documentation is available when the backend is running:
 - **Swagger UI**: `http://localhost:8080/swagger-ui.html`
-- **OpenAPI Spec**: `http://localhost:8080/v3/api-docs`
-- **Health Check**: `GET /health`
+- **OpenAPI JSON**: `http://localhost:8080/v3/api-docs`
 
-### Core Endpoints
-- `GET /auth/csrf` — Issue `XSRF-TOKEN` cookie for browser mutations
-- `POST /auth/register` — Register a new user and set `HttpOnly` JWT cookie
-- `POST /auth/login` — Authenticate user and set `HttpOnly` JWT cookie
-- `POST /auth/logout` — Clear authentication cookie
-- `GET /auth/me` — Get current authenticated user
-- `GET /tasks` — List authenticated user's tasks (`status`, `search`, `page`, `size`, `sortBy`, `sortDir`)
-- `GET /tasks/stats` — Get user-specific task counts (`total`, `todo`, `inProgress`, `completed`, `overdue`)
-- `GET /tasks/{id}` — Retrieve a single owned task
-- `POST /tasks` — Create a task
-- `PUT /tasks/{id}` — Update task fields and status
-- `DELETE /tasks/{id}` — Delete an owned task
+## Security Implementation
 
-## Live URLs & Demo Credentials
-*To be populated upon Phase 4 production deployment (December 12, 2026).*
+- **Password Storage**: BCrypt hashing via Spring Security's `BCryptPasswordEncoder`.
+- **Stateless JWT Cookies**: Signed with HMAC-SHA (`jjwt`), stored exclusively in `HttpOnly` cookies (never in `localStorage` or `sessionStorage`).
+- **CSRF Protection**: `CookieCsrfTokenRepository.withHttpOnlyFalse()` with `X-XSRF-TOKEN` header validation on cookie-authenticated mutations and `NullAuthenticatedSessionStrategy` to prevent token rotation race conditions.
+- **Rate Limiting**: IP-based rate limiter on `/auth/login` and `/auth/register` ignoring untrusted `X-Forwarded-For` headers unless configured behind a trusted proxy (`FORWARD_HEADERS_STRATEGY=framework`).
+- **Ownership & Error Hygiene**: User identity is derived solely from `@AuthenticationPrincipal UUID`; errors return RFC 9457 `ProblemDetail` JSON without stack traces.
+
+## Design Decisions
+
+- **Runtime Next.js API Proxy (`/api/[...path]`)**: Forwarding requests through a dynamic Next.js Route Handler lets the frontend and backend share the same origin on localhost, Docker, and Vercel (`SameSite=Lax` cookies work without third-party cookie blocking) while resolving `BACKEND_URL` at runtime.
+- **JPA Specifications**: Used `JpaSpecificationExecutor<Task>` for dynamic filtering/search instead of nullable JPQL parameters, preventing PostgreSQL `lower(bytea)` type errors and keeping SQL clean.
+- **Date-Only Semantics**: Due dates are persisted as PostgreSQL `DATE` (`LocalDate`) and formatted directly from `YYYY-MM-DD` strings in the UI to avoid timezone off-by-one shifts.
+
+## Known Limitations
+
+- In-memory rate limiting resets on backend restart and is per-instance (adequate for single-instance Render deployment; a shared store like Redis would be required for horizontal multi-instance scaling).
+- Containerized `docker compose build` / `up` execution was not run on this workstation because the Windows Docker Desktop daemon was stopped (`docker compose config` validated cleanly).
+- Automated Spring Boot context integration test (`TaskflowBackendApplicationTests`) requires an isolated Neon testing branch (`TEST_DATASOURCE_URL`) and is skipped until configured.
+
+## Live Deployment & Demo Credentials
+
+- **Live Frontend URL**: *Pending Phase 4 deployment (scheduled December 12, 2026)*
+- **Live Backend URL**: *Pending Phase 4 deployment (scheduled December 12, 2026)*
+- **Demo Credentials**: *Pending Phase 4 deployment (scheduled December 12, 2026)*
+
+## AI Usage Statement
+
+AI-assisted engineering tools were used during development to accelerate boilerplate scaffolding, test authoring, and documentation formatting. All architecture decisions, security reviews, bug diagnoses, live Neon PostgreSQL verifications, and test executions were directly inspected and verified against the running stack.
