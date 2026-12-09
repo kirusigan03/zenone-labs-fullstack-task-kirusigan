@@ -19,6 +19,7 @@ import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.service.TaskService;
+import com.taskflow.user.repository.UserRepository;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.util.List;
@@ -65,6 +66,9 @@ class SecurityFilterChainTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private UserRepository userRepository;
 
     @Test
     void healthEndpoint_isPublicAndIncludesSecurityHeaders() throws Exception {
