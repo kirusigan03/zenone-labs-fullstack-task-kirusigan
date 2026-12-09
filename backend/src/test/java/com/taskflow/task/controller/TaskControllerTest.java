@@ -1,0 +1,109 @@
+package com.taskflow.task.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.taskflow.common.exception.GlobalExceptionHandler;
+import com.taskflow.task.dto.TaskRequest;
+import com.taskflow.task.dto.TaskResponse;
+import com.taskflow.task.entity.TaskStatus;
+import com.taskflow.task.service.TaskService;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+@ExtendWith(MockitoExtension.class)
+class TaskControllerTest {
+
+    @Mock
+    private TaskService taskService;
+
+    private MockMvc mockMvc;
+    private UUID userId;
+
+    @BeforeEach
+    void setUp() {
+        userId = UUID.randomUUID();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(userId, null, Collections.emptyList())
+        );
+
+        mockMvc = MockMvcBuilders.standaloneSetup(new TaskController(taskService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+                .build();
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void createTask_returnsCreatedTask() throws Exception {
+        UUID taskId = UUID.randomUUID();
+        TaskResponse response = new TaskResponse(
+                taskId,
+                "Prepare API docs",
+                "Add Swagger annotations",
+                TaskStatus.TODO,
+                LocalDate.of(2026, 12, 11),
+                false,
+                Instant.now(),
+                Instant.now()
+        );
+
+        when(taskService.createTask(eq(userId), any(TaskRequest.class))).thenReturn(response);
+
+        String body = """
+                {
+                  "title": "Prepare API docs",
+                  "description": "Add Swagger annotations",
+                  "status": "TODO",
+                  "dueDate": "2026-12-11"
+                }
+                """;
+
+        mockMvc.perform(post("/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(taskId.toString()))
+                .andExpect(jsonPath("$.title").value("Prepare API docs"))
+                .andExpect(jsonPath("$.status").value("TODO"));
+    }
+
+    @Test
+    void createTask_returnsBadRequestWhenTitleIsBlank() throws Exception {
+        String body = """
+                {
+                  "title": "   ",
+                  "description": "Missing title"
+                }
+                """;
+
+        mockMvc.perform(post("/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Validation Error"))
+                .andExpect(jsonPath("$.errors.title").exists());
+    }
+}
