@@ -14,6 +14,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -60,5 +61,14 @@ public class AuthController {
     @Operation(summary = "Get current authenticated user")
     public ResponseEntity<UserResponse> me(@AuthenticationPrincipal UUID userId) {
         return ResponseEntity.ok(authService.getCurrentUser(userId));
+    }
+
+    @GetMapping("/csrf")
+    @Operation(summary = "Initialize CSRF token cookie for browser mutations")
+    public ResponseEntity<Map<String, String>> csrf(CsrfToken csrfToken) {
+        return ResponseEntity.ok(Map.of(
+                "token", csrfToken.getToken(),
+                "headerName", csrfToken.getHeaderName()
+        ));
     }
 }
