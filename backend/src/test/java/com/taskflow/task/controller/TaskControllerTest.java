@@ -3,11 +3,14 @@ package com.taskflow.task.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.taskflow.common.exception.GlobalExceptionHandler;
+import com.taskflow.common.exception.ResourceNotFoundException;
+import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
 import com.taskflow.task.entity.TaskStatus;
@@ -15,6 +18,7 @@ import com.taskflow.task.service.TaskService;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,5 +109,41 @@ class TaskControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Validation Error"))
                 .andExpect(jsonPath("$.errors.title").exists());
+    }
+
+    @Test
+    void getTasks_returnsPagedTasks() throws Exception {
+        UUID taskId = UUID.randomUUID();
+        TaskResponse item = new TaskResponse(
+                taskId,
+                "Deploy backend",
+                "Check env vars",
+                TaskStatus.IN_PROGRESS,
+                LocalDate.of(2026, 12, 12),
+                false,
+                Instant.now(),
+                Instant.now()
+        );
+        TaskPageResponse page = new TaskPageResponse(List.of(item), 0, 20, 1, 1, true, true);
+
+        when(taskService.getTasks(eq(userId), eq(TaskStatus.IN_PROGRESS), eq("Deploy"), eq(0), eq(20), eq("createdAt"), eq("desc")))
+                .thenReturn(page);
+
+        mockMvc.perform(get("/tasks")
+                        .param("status", "IN_PROGRESS")
+                        .param("search", "Deploy"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(taskId.toString()))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void getTaskById_returnsNotFoundWhenMissingOrNotOwned() throws Exception {
+        UUID taskId = UUID.randomUUID();
+        when(taskService.getTaskById(userId, taskId)).thenThrow(new ResourceNotFoundException("Task not found"));
+
+        mockMvc.perform(get("/tasks/" + taskId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Resource Not Found"));
     }
 }

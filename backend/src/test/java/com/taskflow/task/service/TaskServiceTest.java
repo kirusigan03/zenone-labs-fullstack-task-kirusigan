@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.taskflow.common.exception.ResourceNotFoundException;
+import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
 import com.taskflow.task.entity.Task;
@@ -16,6 +17,7 @@ import com.taskflow.task.repository.TaskRepository;
 import com.taskflow.user.entity.User;
 import com.taskflow.user.repository.UserRepository;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +26,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 @ExtendWith(MockitoExtension.class)
 class TaskServiceTest {
@@ -73,5 +78,42 @@ class TaskServiceTest {
         TaskRequest request = new TaskRequest("Task", "Desc", TaskStatus.IN_PROGRESS, null);
 
         assertThrows(ResourceNotFoundException.class, () -> taskService.createTask(missingUserId, request));
+    }
+
+    @Test
+    void getTasks_filtersByUserAndMapsPageResponse() {
+        UUID userId = UUID.randomUUID();
+        User owner = new User("Kirusigan", "kirusigan@example.com", "hashed");
+        Task task = new Task("Review PR", "Check security config", TaskStatus.IN_PROGRESS, LocalDate.now().plusDays(1), owner);
+        Page<Task> page = new PageImpl<>(List.of(task));
+
+        when(taskRepository.findAllByUserWithFilters(any(), any(), any(), any(Pageable.class))).thenReturn(page);
+
+        TaskPageResponse response = taskService.getTasks(userId, TaskStatus.IN_PROGRESS, "security", 0, 10, "dueDate", "asc");
+
+        assertEquals(1, response.content().size());
+        assertEquals("Review PR", response.content().get(0).title());
+        assertEquals(1, response.totalElements());
+    }
+
+    @Test
+    void getTasks_rejectsInvalidSortFieldOrPageSize() {
+        UUID userId = UUID.randomUUID();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> taskService.getTasks(userId, null, null, 0, 10, "passwordHash", "desc"));
+        assertThrows(IllegalArgumentException.class,
+                () -> taskService.getTasks(userId, null, null, 0, 101, "createdAt", "desc"));
+        assertThrows(IllegalArgumentException.class,
+                () -> taskService.getTasks(userId, null, null, -1, 10, "createdAt", "desc"));
+    }
+
+    @Test
+    void getTaskById_throwsWhenNotOwnedOrMissing() {
+        UUID userId = UUID.randomUUID();
+        UUID taskId = UUID.randomUUID();
+        when(taskRepository.findByIdAndUserId(taskId, userId)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> taskService.getTaskById(userId, taskId));
     }
 }

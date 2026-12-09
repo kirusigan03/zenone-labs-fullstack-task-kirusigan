@@ -1,6 +1,7 @@
 package com.taskflow.task.service;
 
 import com.taskflow.common.exception.ResourceNotFoundException;
+import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
 import com.taskflow.task.entity.Task;
@@ -9,12 +10,21 @@ import com.taskflow.task.mapper.TaskMapper;
 import com.taskflow.task.repository.TaskRepository;
 import com.taskflow.user.entity.User;
 import com.taskflow.user.repository.UserRepository;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class TaskService {
+
+    private static final int MAX_PAGE_SIZE = 100;
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("createdAt", "dueDate", "updatedAt", "title");
 
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
@@ -48,5 +58,58 @@ public class TaskService {
 
         Task savedTask = taskRepository.save(task);
         return taskMapper.toResponse(savedTask);
+    }
+
+    @Transactional(readOnly = true)
+    public TaskPageResponse getTasks(
+            UUID userId,
+            TaskStatus status,
+            String search,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir
+    ) {
+        if (page < 0) {
+            throw new IllegalArgumentException("Page index must be 0 or greater");
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new IllegalArgumentException("Page size must be between 1 and " + MAX_PAGE_SIZE);
+        }
+        String resolvedSortBy = (sortBy == null || sortBy.isBlank()) ? "createdAt" : sortBy.trim();
+        if (!ALLOWED_SORT_FIELDS.contains(resolvedSortBy)) {
+            throw new IllegalArgumentException("Invalid sort field: " + resolvedSortBy);
+        }
+
+        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, resolvedSortBy));
+
+        String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim();
+        Page<Task> taskPage = taskRepository.findAllByUserWithFilters(userId, status, normalizedSearch, pageable);
+
+        List<TaskResponse> content = taskPage.getContent().stream()
+                .map(taskMapper::toResponse)
+                .toList();
+
+        return new TaskPageResponse(
+                content,
+                taskPage.getNumber(),
+                taskPage.getSize(),
+                taskPage.getTotalElements(),
+                taskPage.getTotalPages(),
+                taskPage.isFirst(),
+                taskPage.isLast()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public TaskResponse getTaskById(UUID userId, UUID taskId) {
+        Task task = findOwnedTask(userId, taskId);
+        return taskMapper.toResponse(task);
+    }
+
+    private Task findOwnedTask(UUID userId, UUID taskId) {
+        return taskRepository.findByIdAndUserId(taskId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
     }
 }
