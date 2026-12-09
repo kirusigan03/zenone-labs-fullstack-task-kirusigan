@@ -19,13 +19,13 @@
 4. **Backend & Database**:
    - [x] Spring Boot 4.2.0, Java 21 LTS, Neon PostgreSQL (`sslmode=require`), Flyway `V1__init_schema.sql`, Hibernate `validate`, Swagger UI, `/health`, RFC 9457 `ProblemDetail`
 5. **Docker, CI & Documentation**:
-   - [x] `frontend/Dockerfile`, `backend/Dockerfile`, `docker-compose.yml` (`docker compose config -q` validated; runtime build blocked on stopped Docker Desktop daemon)
-   - [x] `.github/workflows/frontend-ci.yml` and `.github/workflows/backend-ci.yml`
-   - [x] `README.md`, `render.yaml`, `docs/DEPLOYMENT.md`, `application-prod.yml`, `application-test.yml`
-   - [x] Git hygiene verified: commits `#1`–`#51` follow `#<task-number>, <short description>`, no `.env`, `.env.local`, `*.pdf`, or secrets in tracked files or Git history
+   - [x] `frontend/Dockerfile`, `backend/Dockerfile`, `docker-compose.yml`: `docker compose config -q` and `docker compose build` passed for both images
+   - [x] `.github/workflows/frontend-ci.yml` (`success`) and `.github/workflows/backend-ci.yml` (`success`) verified on GitHub Actions
+   - [x] `README.md`, `docs/DEPLOYMENT.md`, `docs/TECHNICAL_WALKTHROUGH.md`, `render.yaml`, `application-prod.yml`, `application-test.yml`
+   - [x] Public GitHub repository connected & pushed: `https://github.com/kirusigan03/zenone-labs-fullstack-task-kirusigan.git`
+   - [x] Git hygiene verified: commits `#1`–`#54` follow `#<task-number>, <short description>`, no `.env`, `.env.local`, `*.pdf`, or secrets in tracked files or Git history
 
-## Remaining External / Phase 4 Items
-- [ ] Start Docker Desktop daemon to execute `docker compose build` / `docker compose up -d` (if local container smoke check is desired).
-- [ ] Provide isolated Neon testing branch secrets (`TEST_DATASOURCE_URL`, etc.) to run `TaskflowBackendApplicationTests` (currently `1 skipped` out of `39` backend tests).
-- [ ] Create/connect public GitHub repository `zenone-labs-fullstack-task-kirusigan` and push `main` (`gh` CLI not installed; no remote configured yet).
-- [ ] Phase 4 Production Deployment on December 12, 2026 (Vercel + Render + Neon, and populate live URLs & demo credentials in `README.md`).
+## Remaining Blockers / External Prerequisites
+- [ ] **Refresh Neon Password (`backend/.env`)**: Neon currently returns `SQL State 28P01: password authentication failed for user 'neondb_owner'` (reproduced in both Docker container and direct Windows `mvnw.cmd spring-boot:run`), blocking `docker compose up -d` container health + containerized Playwright verification until the current Neon password is updated in `backend/.env`.
+- [ ] **Isolated Neon Testing Branch**: Provide `TEST_DATASOURCE_URL` and `TEST_*` secrets locally and in GitHub Secrets so `TaskflowBackendApplicationTests` (`1 skipped` out of `39`) runs against an isolated testing branch.
+- [ ] **Phase 4 Production Deployment (December 12, 2026)**: Deploy to Vercel + Render + Neon and populate live URLs & demo credentials in `README.md`.
