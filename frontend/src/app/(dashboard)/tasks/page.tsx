@@ -3,20 +3,50 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useTasks, useTaskStatusUpdater } from "@/features/tasks/hooks/use-tasks";
 import { TaskList } from "@/features/tasks/components/task-list";
+import { TaskToolbar } from "@/features/tasks/components/task-toolbar";
+import { TaskPagination } from "@/features/tasks/components/task-pagination";
 import { TaskFormDialog } from "@/features/tasks/components/task-form-dialog";
 import { DeleteTaskDialog } from "@/features/tasks/components/delete-task-dialog";
 import { ApiError } from "@/lib/api-client";
-import type { Task } from "@/types/api";
+import type {
+  SortDirection,
+  Task,
+  TaskSortField,
+  TaskStatus,
+} from "@/types/api";
 
 export default function TasksPage() {
+  const [searchInput, setSearchInput] = useState("");
+  const [status, setStatus] = useState<TaskStatus | "">("");
+  const [sortBy, setSortBy] = useState<TaskSortField>("createdAt");
+  const [sortDir, setSortDir] = useState<SortDirection>("desc");
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(10);
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
 
-  const tasksQuery = useTasks({ page: 0, size: 20, sortBy: "createdAt", sortDir: "desc" });
+  const debouncedSearch = useDebounce(searchInput, 300);
+
+  const tasksQuery = useTasks({
+    status,
+    search: debouncedSearch,
+    page,
+    size,
+    sortBy,
+    sortDir,
+  });
   const { updatingTaskId, updateStatus } = useTaskStatusUpdater();
+
+  const tasks = tasksQuery.data?.content ?? [];
+  const totalElements = tasksQuery.data?.totalElements ?? 0;
+  const totalPages = tasksQuery.data?.totalPages ?? 1;
+  const hasActiveFilters = Boolean(searchInput.trim() || status);
+
   const errorMessage =
     tasksQuery.error instanceof ApiError ? tasksQuery.error.detail : undefined;
 
@@ -30,6 +60,18 @@ export default function TasksPage() {
     setDialogOpen(true);
   };
 
+  const handleClearFilters = () => {
+    setSearchInput("");
+    setStatus("");
+    setPage(0);
+  };
+
+  const handleDeleted = () => {
+    if (tasks.length === 1 && page > 0) {
+      setPage((prev) => Math.max(0, prev - 1));
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -38,7 +80,7 @@ export default function TasksPage() {
             All Tasks
           </h1>
           <p className="mt-1 text-sm text-[#64748B]">
-            Search, filter, and manage your tasks.
+            Search, filter, sort, and manage your tasks.
           </p>
         </div>
 
@@ -48,18 +90,59 @@ export default function TasksPage() {
         </Button>
       </div>
 
+      <TaskToolbar
+        search={searchInput}
+        onSearchChange={(value) => {
+          setSearchInput(value);
+          setPage(0);
+        }}
+        status={status}
+        onStatusChange={(nextStatus) => {
+          setStatus(nextStatus);
+          setPage(0);
+        }}
+        sortBy={sortBy}
+        onSortByChange={(nextField) => {
+          setSortBy(nextField);
+          setPage(0);
+        }}
+        sortDir={sortDir}
+        onSortDirToggle={() => {
+          setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+          setPage(0);
+        }}
+        totalResults={tasksQuery.data?.totalElements}
+        hasActiveFilters={hasActiveFilters}
+        onClearFilters={handleClearFilters}
+      />
+
       <TaskList
-        tasks={tasksQuery.data?.content ?? []}
+        tasks={tasks}
         isLoading={tasksQuery.isPending}
         isError={tasksQuery.isError}
         errorMessage={errorMessage}
-        hasActiveFilters={false}
+        hasActiveFilters={hasActiveFilters}
         updatingTaskId={updatingTaskId}
         onRetry={() => void tasksQuery.refetch()}
         onCreateClick={handleCreate}
+        onClearFilters={handleClearFilters}
         onEdit={handleEdit}
         onDelete={setDeletingTask}
-        onStatusChange={(task, status) => void updateStatus(task, status)}
+        onStatusChange={(task, nextStatus) => void updateStatus(task, nextStatus)}
+      />
+
+      <TaskPagination
+        page={tasksQuery.data?.page ?? page}
+        size={size}
+        totalElements={totalElements}
+        totalPages={totalPages}
+        isFirst={tasksQuery.data?.first ?? page === 0}
+        isLast={tasksQuery.data?.last ?? true}
+        onPageChange={setPage}
+        onSizeChange={(nextSize) => {
+          setSize(nextSize);
+          setPage(0);
+        }}
       />
 
       <TaskFormDialog
@@ -73,6 +156,7 @@ export default function TasksPage() {
         onOpenChange={(open) => {
           if (!open) setDeletingTask(null);
         }}
+        onDeleted={handleDeleted}
       />
     </div>
   );
