@@ -1,0 +1,80 @@
+export type TaskStatus = "TODO" | "IN_PROGRESS" | "COMPLETED";
+
+export type TaskSortField = "createdAt" | "dueDate" | "updatedAt" | "title";
+export type SortDirection = "asc" | "desc";
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  user: User;
+  message: string;
+}
+
+export interface RegisterPayload {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  dueDate: string | null;
+  overdue: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaskPayload {
+  title: string;
+  description?: string | null;
+  status?: TaskStatus;
+  dueDate?: string | null;
+}
+
+export interface TaskPageResponse {
+  content: Task[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
+export interface TaskStats {
+  total: number;
+  todo: number;
+  inProgress: number;
+  completed: number;
+  overdue: number;
+}
+
+export interface TaskQueryParams {
+  status?: TaskStatus | "";
+  search?: string;
+  page?: number;
+  size?: number;
+  sortBy?: TaskSortField;
+  sortDir?: SortDirection;
+}
+
+export interface ProblemDetail {
+  title?: string;
+  status?: number;
+  detail?: string;
+  errors?: Record<string, string>;
+}
