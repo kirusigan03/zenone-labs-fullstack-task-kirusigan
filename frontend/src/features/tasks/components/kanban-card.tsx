@@ -71,8 +71,8 @@ export function KanbanCard({
             type="button"
             aria-label={`Drag task ${task.title}`}
             className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#475569] cursor-grab active:cursor-grabbing touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
-            {...attributes}
-            onKeyDown={(e) => listeners?.onKeyDown?.(e)}
+            {...(isOverlay ? { tabIndex: -1, "aria-hidden": true } : attributes)}
+            onKeyDown={isOverlay ? undefined : (e) => listeners?.onKeyDown?.(e)}
           >
             <GripVertical className="h-4 w-4" aria-hidden="true" />
           </button>

@@ -394,9 +394,11 @@ export function KanbanBoard() {
                   onAddClick={handleAddFromColumn}
                   onEdit={handleEdit}
                   onDelete={setDeletingTask}
-                  onMoveStatus={(task, nextStatus) =>
-                    moveMutation.mutate({ task, nextStatus })
-                  }
+                  onMoveStatus={(task, nextStatus) => {
+                    if (task.status !== nextStatus) {
+                      moveMutation.mutate({ task, nextStatus });
+                    }
+                  }}
                 />
               </div>
             );
