@@ -18,7 +18,7 @@
    - [x] Runtime same-origin proxy (`/api/[...path]/route.ts`) + accessibility skip link & Escape handling + Next.js dev indicator disabled
 4. **Approved Enhancement Features (Rule 13 — Implemented & Verified)**:
    - [x] **Task Priority**: `TaskPriority` enum, Flyway `V2__add_task_priority.sql`, filtering + semantic `HIGH`/`MEDIUM`/`LOW` sorting, badges across all views (`#62`)
-   - [x] **Kanban Board (`/board`)**: 3 status columns, `@dnd-kit/core` drag-and-drop + keyboard/non-drag select, bounded per-column pagination, optimistic updates + error rollback (`#63`)
+   - [x] **Kanban Board (`/board`)**: 3 status columns, `@dnd-kit/core` full-card + handle drag-and-drop across all 6 transitions, `MouseSensor` + `TouchSensor` + column-snapping `KeyboardSensor`, accessible `<select>` fallback, bounded per-column pagination, optimistic updates + error rollback (`#63`, `#69`, `#70`, `#71`)
    - [x] **Calendar View (`/calendar`)**: Monthly grid, Today/month navigation, `dueFrom`/`dueTo` server queries, overflow indicator, selected-date panel, prefilled task creation (`#64`)
    - [x] **Dashboard Analytics (`/dashboard`)**: Completion rate progress bar, SVG status donut chart + legend, horizontal priority bar breakdown, bounded 7-day upcoming & overdue panels (`#65`)
    - [x] **Profile Settings (`/settings`)**: `PATCH /users/me` name updates, `PUT /users/me/password` (rate-limited), Flyway `V3__add_user_token_version.sql` revoking prior JWT sessions on password change (`#66`)
@@ -28,7 +28,8 @@
    - [x] Isolated Neon integration-testing child branch (`ep-fragrant-lake-biitwqnf` / `-pooler`) verified at Flyway schema `v3`: **55/55 backend tests passed, 0 failed, 0 errors, 0 skipped** and JAR packaged (`BUILD SUCCESS`)
 6. **Docker, CI & Documentation**:
    - [x] `frontend/Dockerfile`, `backend/Dockerfile`, `docker-compose.yml`: `docker compose config -q`, `docker compose build`, `docker compose up -d`, `docker compose ps` (`zenone-backend-1` & `zenone-frontend-1` healthy), and containerized Playwright E2E (`1 passed` across all routes & mobile/desktop viewports) verified
-   - [x] `.github/workflows/frontend-ci.yml` and `.github/workflows/backend-ci.yml` verified
+   - [x] Frontend `npm run typecheck`, `npm run lint`, `npm test` (`26/26` Vitest), `npm run build`, and Playwright E2E (`1 passed`, zero hydration warnings/errors in clean Chromium) verified
+   - [x] `.github/workflows/frontend-ci.yml` and `.github/workflows/backend-ci.yml` verified on GitHub Actions
    - [x] `README.md`, `docs/DEPLOYMENT.md`, `docs/TECHNICAL_WALKTHROUGH.md`, `render.yaml`, `application-prod.yml`, `application-test.yml`
    - [x] Public GitHub repository connected & pushed: `https://github.com/kirusigan03/zenone-labs-fullstack-task-kirusigan.git`
    - [x] Git hygiene verified: sequential commits follow `#<task-number>, <short description>`, no `.env`, `.env.local`, `*.pdf`, or secrets in tracked files or Git history
