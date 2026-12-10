@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import { StatsCards } from "@/features/dashboard/components/stats-cards";
+import { DashboardAnalytics } from "@/features/dashboard/components/dashboard-analytics";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useTasks, useTaskStatusUpdater } from "@/features/tasks/hooks/use-tasks";
 import { TaskList } from "@/features/tasks/components/task-list";
@@ -69,6 +70,8 @@ export default function DashboardPage() {
       </div>
 
       <StatsCards />
+
+      <DashboardAnalytics onEditTask={handleEdit} />
 
       <section aria-label="Recent tasks" className="space-y-4">
         <div className="flex items-center justify-between">

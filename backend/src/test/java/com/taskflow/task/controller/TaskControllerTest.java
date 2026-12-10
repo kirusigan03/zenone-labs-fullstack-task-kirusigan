@@ -274,7 +274,12 @@ class TaskControllerTest {
 
     @Test
     void getTaskStats_returnsStats() throws Exception {
-        TaskStatsResponse stats = new TaskStatsResponse(8, 3, 2, 3, 1);
+        TaskStatsResponse stats = new TaskStatsResponse(
+                8, 3, 2, 3, 1, 37.5,
+                new TaskStatsResponse.PriorityCounts(2, 4, 2),
+                List.of(),
+                List.of()
+        );
         when(taskService.getTaskStats(userId)).thenReturn(stats);
 
         mockMvc.perform(get("/tasks/stats"))
@@ -283,6 +288,8 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.todo").value(3))
                 .andExpect(jsonPath("$.inProgress").value(2))
                 .andExpect(jsonPath("$.completed").value(3))
-                .andExpect(jsonPath("$.overdue").value(1));
+                .andExpect(jsonPath("$.overdue").value(1))
+                .andExpect(jsonPath("$.completionRate").value(37.5))
+                .andExpect(jsonPath("$.priorityCounts.high").value(2));
     }
 }

@@ -215,13 +215,22 @@ class TaskServiceTest {
     }
 
     @Test
-    void getTaskStats_returnsUserSpecificCounts() {
+    void getTaskStats_returnsUserSpecificCountsAndAnalytics() {
         UUID userId = UUID.randomUUID();
+        User owner = new User("Kirusigan", "kirusigan@example.com", "hashed");
+        Task upcoming = new Task("Upcoming deadline", null, TaskStatus.TODO, TaskPriority.HIGH, LocalDate.now().plusDays(2), owner);
+        Task overdueTask = new Task("Missed deadline", null, TaskStatus.IN_PROGRESS, TaskPriority.MEDIUM, LocalDate.now().minusDays(1), owner);
+
         when(taskRepository.countByUserId(userId)).thenReturn(10L);
         when(taskRepository.countByUserIdAndStatus(userId, TaskStatus.TODO)).thenReturn(4L);
         when(taskRepository.countByUserIdAndStatus(userId, TaskStatus.IN_PROGRESS)).thenReturn(3L);
         when(taskRepository.countByUserIdAndStatus(userId, TaskStatus.COMPLETED)).thenReturn(3L);
         when(taskRepository.countOverdueByUserId(any(), any())).thenReturn(2L);
+        when(taskRepository.countByUserIdAndPriority(userId, TaskPriority.HIGH)).thenReturn(2L);
+        when(taskRepository.countByUserIdAndPriority(userId, TaskPriority.MEDIUM)).thenReturn(5L);
+        when(taskRepository.countByUserIdAndPriority(userId, TaskPriority.LOW)).thenReturn(3L);
+        when(taskRepository.findUpcomingDeadlines(any(), any(), any(), any())).thenReturn(List.of(upcoming));
+        when(taskRepository.findOverdueTasks(any(), any(), any())).thenReturn(List.of(overdueTask));
 
         TaskStatsResponse stats = taskService.getTaskStats(userId);
 
@@ -230,5 +239,31 @@ class TaskServiceTest {
         assertEquals(3L, stats.inProgress());
         assertEquals(3L, stats.completed());
         assertEquals(2L, stats.overdue());
+        assertEquals(30.0, stats.completionRate());
+        assertEquals(2L, stats.priorityCounts().high());
+        assertEquals(5L, stats.priorityCounts().medium());
+        assertEquals(3L, stats.priorityCounts().low());
+        assertEquals(1, stats.upcomingDeadlines().size());
+        assertEquals("Upcoming deadline", stats.upcomingDeadlines().get(0).title());
+        assertEquals(1, stats.overdueTasks().size());
+        assertEquals("Missed deadline", stats.overdueTasks().get(0).title());
+    }
+
+    @Test
+    void getTaskStats_handlesZeroTasksSafely() {
+        UUID userId = UUID.randomUUID();
+        when(taskRepository.countByUserId(userId)).thenReturn(0L);
+        when(taskRepository.countByUserIdAndStatus(any(), any())).thenReturn(0L);
+        when(taskRepository.countOverdueByUserId(any(), any())).thenReturn(0L);
+        when(taskRepository.countByUserIdAndPriority(any(), any())).thenReturn(0L);
+        when(taskRepository.findUpcomingDeadlines(any(), any(), any(), any())).thenReturn(List.of());
+        when(taskRepository.findOverdueTasks(any(), any(), any())).thenReturn(List.of());
+
+        TaskStatsResponse stats = taskService.getTaskStats(userId);
+
+        assertEquals(0L, stats.total());
+        assertEquals(0.0, stats.completionRate());
+        assertEquals(0, stats.upcomingDeadlines().size());
+        assertEquals(0, stats.overdueTasks().size());
     }
 }

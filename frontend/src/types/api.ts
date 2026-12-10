@@ -58,12 +58,22 @@ export interface TaskPageResponse {
   last: boolean;
 }
 
+export interface PriorityCounts {
+  high: number;
+  medium: number;
+  low: number;
+}
+
 export interface TaskStats {
   total: number;
   todo: number;
   inProgress: number;
   completed: number;
   overdue: number;
+  completionRate: number;
+  priorityCounts: PriorityCounts;
+  upcomingDeadlines: Task[];
+  overdueTasks: Task[];
 }
 
 export interface TaskQueryParams {

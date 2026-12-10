@@ -177,13 +177,45 @@ public class TaskService {
 
     @Transactional(readOnly = true)
     public TaskStatsResponse getTaskStats(UUID userId) {
+        LocalDate todayUtc = LocalDate.now(ZoneOffset.UTC);
+        LocalDate upcomingEnd = todayUtc.plusDays(7);
+        Pageable topFive = PageRequest.of(0, 5);
+
         long total = taskRepository.countByUserId(userId);
         long todo = taskRepository.countByUserIdAndStatus(userId, TaskStatus.TODO);
         long inProgress = taskRepository.countByUserIdAndStatus(userId, TaskStatus.IN_PROGRESS);
         long completed = taskRepository.countByUserIdAndStatus(userId, TaskStatus.COMPLETED);
-        long overdue = taskRepository.countOverdueByUserId(userId, LocalDate.now(ZoneOffset.UTC));
+        long overdue = taskRepository.countOverdueByUserId(userId, todayUtc);
 
-        return new TaskStatsResponse(total, todo, inProgress, completed, overdue);
+        long highPriority = taskRepository.countByUserIdAndPriority(userId, TaskPriority.HIGH);
+        long mediumPriority = taskRepository.countByUserIdAndPriority(userId, TaskPriority.MEDIUM);
+        long lowPriority = taskRepository.countByUserIdAndPriority(userId, TaskPriority.LOW);
+
+        double completionRate = total > 0
+                ? Math.round((completed * 1000.0) / total) / 10.0
+                : 0.0;
+
+        List<TaskResponse> upcomingDeadlines = taskRepository.findUpcomingDeadlines(userId, todayUtc, upcomingEnd, topFive)
+                .stream()
+                .map(taskMapper::toResponse)
+                .toList();
+
+        List<TaskResponse> overdueTasks = taskRepository.findOverdueTasks(userId, todayUtc, topFive)
+                .stream()
+                .map(taskMapper::toResponse)
+                .toList();
+
+        return new TaskStatsResponse(
+                total,
+                todo,
+                inProgress,
+                completed,
+                overdue,
+                completionRate,
+                new TaskStatsResponse.PriorityCounts(highPriority, mediumPriority, lowPriority),
+                upcomingDeadlines,
+                overdueTasks
+        );
     }
 
     private Specification<Task> buildTaskSpecification(

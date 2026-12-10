@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -19,12 +20,25 @@ import type {
   TaskStatus,
 } from "@/types/api";
 
-export default function TasksPage() {
+function TasksPageContent() {
+  const searchParams = useSearchParams();
+  const initialSortBy = searchParams.get("sortBy");
+  const initialSortDir = searchParams.get("sortDir");
+  const validSortBy: TaskSortField =
+    initialSortBy === "dueDate" ||
+    initialSortBy === "priority" ||
+    initialSortBy === "updatedAt" ||
+    initialSortBy === "title" ||
+    initialSortBy === "createdAt"
+      ? initialSortBy
+      : "createdAt";
+  const validSortDir: SortDirection = initialSortDir === "asc" ? "asc" : "desc";
+
   const [searchInput, setSearchInput] = useState("");
   const [status, setStatus] = useState<TaskStatus | "">("");
   const [priority, setPriority] = useState<TaskPriority | "">("");
-  const [sortBy, setSortBy] = useState<TaskSortField>("createdAt");
-  const [sortDir, setSortDir] = useState<SortDirection>("desc");
+  const [sortBy, setSortBy] = useState<TaskSortField>(validSortBy);
+  const [sortDir, setSortDir] = useState<SortDirection>(validSortDir);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
 
@@ -168,5 +182,13 @@ export default function TasksPage() {
         onDeleted={handleDeleted}
       />
     </div>
+  );
+}
+
+export default function TasksPage() {
+  return (
+    <Suspense fallback={<div className="text-sm text-[#64748B]">Loading tasks...</div>}>
+      <TasksPageContent />
+    </Suspense>
   );
 }

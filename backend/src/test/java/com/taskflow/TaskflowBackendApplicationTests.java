@@ -7,6 +7,7 @@ import com.taskflow.common.exception.ResourceNotFoundException;
 import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
+import com.taskflow.task.dto.TaskStatsResponse;
 import com.taskflow.task.entity.TaskPriority;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.service.TaskService;
@@ -92,6 +93,19 @@ class TaskflowBackendApplicationTests {
             // Cross-user access rejected
             assertThrows(ResourceNotFoundException.class,
                     () -> taskService.getTaskById(otherUser.getId(), low.id()));
+
+            // Dashboard analytics aggregation matches owner tasks only (excluding completed from overdue)
+            taskService.createTask(owner.getId(),
+                    new TaskRequest("Done overdue", "Should not count overdue", TaskStatus.COMPLETED, LocalDate.of(2020, 1, 1), TaskPriority.LOW));
+            TaskStatsResponse ownerStats = taskService.getTaskStats(owner.getId());
+            assertEquals(4L, ownerStats.total());
+            assertEquals(1L, ownerStats.completed());
+            assertEquals(1L, ownerStats.overdue());
+            assertEquals(25.0, ownerStats.completionRate());
+            assertEquals(1L, ownerStats.priorityCounts().high());
+
+            TaskStatsResponse otherStats = taskService.getTaskStats(otherUser.getId());
+            assertEquals(0L, otherStats.total());
         } finally {
             userRepository.deleteById(owner.getId());
             userRepository.deleteById(otherUser.getId());

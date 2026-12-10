@@ -54,12 +54,12 @@ export function StatsCards() {
     );
   }
 
-  const stats = data ?? {
-    total: 0,
-    todo: 0,
-    inProgress: 0,
-    completed: 0,
-    overdue: 0,
+  const stats = {
+    total: data?.total ?? 0,
+    todo: data?.todo ?? 0,
+    inProgress: data?.inProgress ?? 0,
+    completed: data?.completed ?? 0,
+    overdue: data?.overdue ?? 0,
   };
 
   const items = [
