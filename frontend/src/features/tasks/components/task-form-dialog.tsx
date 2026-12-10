@@ -29,19 +29,25 @@ import {
   TASK_STATUS_OPTIONS,
 } from "@/features/tasks/utils/task-formatters";
 import { ApiError } from "@/lib/api-client";
-import type { Task } from "@/types/api";
+import type { Task, TaskStatus } from "@/types/api";
 
 interface TaskFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   task?: Task | null;
+  defaultStatus?: TaskStatus;
+  defaultDueDate?: string | null;
 }
 
 function TaskFormBody({
   task,
+  defaultStatus = "TODO",
+  defaultDueDate = "",
   onClose,
 }: {
   task: Task | null;
+  defaultStatus?: TaskStatus;
+  defaultDueDate?: string | null;
   onClose: () => void;
 }) {
   const isEditing = Boolean(task);
@@ -59,9 +65,9 @@ function TaskFormBody({
     defaultValues: {
       title: task?.title ?? "",
       description: task?.description ?? "",
-      status: task?.status ?? "TODO",
+      status: task?.status ?? defaultStatus,
       priority: task?.priority ?? "MEDIUM",
-      dueDate: task?.dueDate ?? "",
+      dueDate: task?.dueDate ?? defaultDueDate ?? "",
     },
   });
 
@@ -241,6 +247,8 @@ export function TaskFormDialog({
   open,
   onOpenChange,
   task = null,
+  defaultStatus = "TODO",
+  defaultDueDate = "",
 }: TaskFormDialogProps) {
   const isEditing = Boolean(task);
 
@@ -251,15 +259,17 @@ export function TaskFormDialog({
           <DialogTitle>{isEditing ? "Edit task" : "Create new task"}</DialogTitle>
           <DialogDescription>
             {isEditing
-              ? "Update the task details, status, or due date."
+              ? "Update the task details, status, priority, or due date."
               : "Add a task to track your work and deadlines."}
           </DialogDescription>
         </DialogHeader>
 
         {open && (
           <TaskFormBody
-            key={task?.id ?? "new"}
+            key={`${task?.id ?? "new"}-${defaultStatus}-${defaultDueDate ?? ""}`}
             task={task}
+            defaultStatus={defaultStatus}
+            defaultDueDate={defaultDueDate}
             onClose={() => onOpenChange(false)}
           />
         )}
