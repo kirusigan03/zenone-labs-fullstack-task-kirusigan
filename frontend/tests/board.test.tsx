@@ -131,4 +131,24 @@ describe("KanbanBoard", () => {
       );
     });
   });
+
+  it("renders accessible drag handles and ignores same-column status selection", async () => {
+    const user = userEvent.setup();
+    mockColumns();
+    const updateSpy = vi.spyOn(tasksApi, "updateTask");
+
+    renderWithQuery(<KanbanBoard />);
+    await screen.findByText("Draft schema");
+
+    const dragHandle = screen.getByRole("button", { name: "Drag task Draft schema" });
+    expect(dragHandle).toHaveAttribute("aria-roledescription", "draggable");
+
+    const moveSelect = screen.getByLabelText("Move Draft schema to status");
+    await user.selectOptions(moveSelect, "TODO");
+    expect(updateSpy).not.toHaveBeenCalled();
+
+    // Edit button remains clickable without interfering with dragging
+    await user.click(screen.getByRole("button", { name: "Edit Draft schema" }));
+    expect(await screen.findByRole("heading", { name: "Edit task" })).toBeInTheDocument();
+  });
 });

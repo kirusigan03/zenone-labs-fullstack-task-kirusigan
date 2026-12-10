@@ -4,6 +4,30 @@ import path from "node:path";
 
 const SCREENSHOT_DIR = path.resolve(process.cwd(), "../docs/screenshots");
 
+async function dragCardToColumn(
+  page: import("@playwright/test").Page,
+  cardTitle: string,
+  targetStatus: "TODO" | "IN_PROGRESS" | "COMPLETED"
+) {
+  const card = page
+    .locator('[data-testid^="kanban-card-"]', { hasText: cardTitle })
+    .first();
+  const titleEl = card.locator("h3");
+  const titleBox = await titleEl.boundingBox();
+  const col = page.getByTestId(`kanban-column-${targetStatus}`);
+  const colBox = await col.boundingBox();
+  if (!titleBox || !colBox) {
+    throw new Error(`Missing bounding box for ${cardTitle} or ${targetStatus}`);
+  }
+  await page.mouse.move(titleBox.x + 20, titleBox.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(titleBox.x + 40, titleBox.y + 16, { steps: 4 });
+  await page.mouse.move(colBox.x + colBox.width / 2, colBox.y + 120, {
+    steps: 12,
+  });
+  await page.mouse.up();
+}
+
 test.describe("TaskFlow full-stack integration", () => {
   test("full workflow: priority, CRUD, board, calendar, analytics, settings, token invalidation, cross-user isolation, responsiveness", async ({
     browser,
@@ -11,6 +35,18 @@ test.describe("TaskFlow full-stack integration", () => {
   }) => {
     test.setTimeout(120_000);
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+    const hydrationWarnings: string[] = [];
+    const unexpectedErrors: string[] = [];
+    page.on("console", (msg) => {
+      const txt = msg.text();
+      if (/hydrat|mismatch|did not match/i.test(txt)) {
+        hydrationWarnings.push(txt);
+      } else if (msg.type() === "error" && !txt.includes("401 (Unauthorized)")) {
+        unexpectedErrors.push(txt);
+      }
+    });
+    page.on("pageerror", (err) => unexpectedErrors.push(err.message));
 
     const unique = Date.now().toString(36);
     const email = `demo_${unique}@taskflow.local`;
@@ -158,21 +194,126 @@ test.describe("TaskFlow full-stack integration", () => {
     await page.getByRole("button", { name: /save changes/i }).click();
     await expect(page.getByText("Audit Neon Composite Indexes").first()).toBeVisible();
 
-    // 6. Kanban Board (/board): verify column distribution, status movement & screenshot
+    // 6. Kanban Board (/board): real pointer drag-and-drop across all 6 transitions, empty column, edge cases & keyboard
     await page.getByRole("link", { name: "Board", exact: true }).first().click();
     await expect(page).toHaveURL(/\/board/);
     const todoCol = page.getByTestId("kanban-column-TODO");
     const progCol = page.getByTestId("kanban-column-IN_PROGRESS");
+    const doneCol = page.getByTestId("kanban-column-COMPLETED");
     await expect(todoCol).toContainText("Audit Neon Composite Indexes");
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, "board-desktop.png"),
       fullPage: true,
     });
 
-    await todoCol
-      .getByLabel("Move Audit Neon Composite Indexes to status")
-      .selectOption("IN_PROGRESS");
+    // Empty the Completed column temporarily so we also test dropping into an empty column
+    await dragCardToColumn(page, "Finalize Release Notes", "IN_PROGRESS");
+    await expect(progCol).toContainText("Finalize Release Notes");
+    await expect(doneCol).toContainText(/no completed tasks/i);
+
+    let boardPutCount = 0;
+    const onBoardReq = (req: import("@playwright/test").Request) => {
+      if (req.method() === "PUT" && req.url().includes("/api/tasks/")) {
+        boardPutCount++;
+      }
+    };
+    page.on("request", onBoardReq);
+
+    // Exercise all 6 status transitions on Audit Neon Composite Indexes via real pointer drag
+    const transitions: Array<["TODO" | "IN_PROGRESS" | "COMPLETED", "TODO" | "IN_PROGRESS" | "COMPLETED"]> = [
+      ["TODO", "IN_PROGRESS"],
+      ["IN_PROGRESS", "COMPLETED"],
+      ["COMPLETED", "IN_PROGRESS"],
+      ["IN_PROGRESS", "TODO"],
+      ["TODO", "COMPLETED"],
+      ["COMPLETED", "TODO"],
+    ];
+    for (const [, to] of transitions) {
+      const putPromise = page.waitForResponse(
+        (res) =>
+          res.request().method() === "PUT" &&
+          res.url().includes("/api/tasks/") &&
+          res.status() === 200
+      );
+      await dragCardToColumn(page, "Audit Neon Composite Indexes", to);
+      await putPromise;
+      await expect(page.getByTestId(`kanban-column-${to}`)).toContainText(
+        "Audit Neon Composite Indexes"
+      );
+    }
+
+    // Dropping into the same column or outside any column must NOT fire PUT
+    const putsAfterTransitions = boardPutCount;
+    await dragCardToColumn(page, "Audit Neon Composite Indexes", "TODO");
+    await page.waitForTimeout(250);
+    expect(boardPutCount).toBe(putsAfterTransitions);
+
+    const cardTitleBox = await page
+      .locator('[data-testid^="kanban-card-"]', {
+        hasText: "Audit Neon Composite Indexes",
+      })
+      .first()
+      .locator("h3")
+      .boundingBox();
+    const searchBarBox = await page.getByLabel("Search board tasks").boundingBox();
+    if (cardTitleBox && searchBarBox) {
+      await page.mouse.move(cardTitleBox.x + 20, cardTitleBox.y + 8);
+      await page.mouse.down();
+      await page.mouse.move(searchBarBox.x + 40, searchBarBox.y + 10, { steps: 8 });
+      await page.mouse.up();
+      await page.waitForTimeout(250);
+      expect(boardPutCount).toBe(putsAfterTransitions);
+    }
+    page.off("request", onBoardReq);
+
+    // Keyboard move TODO -> IN_PROGRESS (wait for active drag state & measured rects)
+    const dragHandle = todoCol.getByRole("button", {
+      name: "Drag task Audit Neon Composite Indexes",
+    });
+    await dragHandle.focus();
+    await page.keyboard.press("Space");
+    await expect(dragHandle).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(150);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(150);
+    const kbPut = page.waitForResponse(
+      (res) =>
+        res.request().method() === "PUT" &&
+        res.url().includes("/api/tasks/") &&
+        res.status() === 200
+    );
+    await page.keyboard.press("Space");
+    await kbPut;
     await expect(progCol).toContainText("Audit Neon Composite Indexes");
+
+    // Restore Finalize Release Notes back into Completed via pointer drag
+    const restorePut = page.waitForResponse(
+      (res) =>
+        res.request().method() === "PUT" &&
+        res.url().includes("/api/tasks/") &&
+        res.status() === 200
+    );
+    await dragCardToColumn(page, "Finalize Release Notes", "COMPLETED");
+    await restorePut;
+    await expect(doneCol).toContainText("Finalize Release Notes");
+
+    // Reload /board and confirm PostgreSQL persistence
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(progCol).toContainText("Audit Neon Composite Indexes");
+    await expect(doneCol).toContainText("Finalize Release Notes");
+
+    // Verify Dashboard & All Tasks reflect the moved task status cleanly
+    await page.getByRole("link", { name: "Dashboard", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(page.getByLabel("Task statistics")).toContainText("In Progress2");
+    await page.getByRole("link", { name: "All Tasks", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/tasks/);
+    await expect(
+      page
+        .locator("tbody tr", { hasText: "Audit Neon Composite Indexes" })
+        .first()
+        .getByRole("combobox")
+    ).toHaveValue("IN_PROGRESS");
 
     // 7. Calendar View (/calendar): navigation, prefilled date task create, screenshot
     await page.getByRole("link", { name: "Calendar", exact: true }).first().click();
@@ -260,8 +401,10 @@ test.describe("TaskFlow full-stack integration", () => {
       page.getByRole("heading", { name: `Welcome, ${updatedName}` })
     ).toBeVisible({ timeout: 15_000 });
 
-    // 12. Logout restores unauthenticated state
+    // 12. Logout restores unauthenticated state & zero hydration/runtime errors
     await page.getByRole("button", { name: /sign out/i }).click();
     await expect(page).toHaveURL(/\/login/);
+    expect(hydrationWarnings).toEqual([]);
+    expect(unexpectedErrors).toEqual([]);
   });
 });
