@@ -3,11 +3,21 @@
 *Production deployment begins December 12, 2026.*
 
 ## 1. Neon PostgreSQL Setup
-1. **Production Branch (`neondb`)**:
+Keep **Development**, **Isolated Integration-Testing**, and **Production** strictly separated across separate Neon branches:
+1. **Development Branch** (local `backend/.env` and Docker Compose via `SPRING_DATASOURCE_*` / `SPRING_FLYWAY_*`):
+   - Connects to the development Neon branch only.
+2. **Isolated Integration-Testing Branch** (`@ActiveProfiles("test")` / `TaskflowBackendApplicationTests` via `TEST_DATASOURCE_*` / `TEST_FLYWAY_*`):
+   - Uses a dedicated Neon child branch (`ep-fragrant-lake-biitwqnf` pooled/direct endpoints) so automated tests never touch development or production data.
+   - To enable full DB integration tests in remote GitHub Actions `Backend CI` pushes to `main`, open GitHub repository **Settings -> Secrets and variables -> Actions -> New repository secret** and configure:
+     - `TEST_DATASOURCE_URL` (`jdbc:postgresql://<test-pooled-host>/neondb?sslmode=require`)
+     - `TEST_DATASOURCE_USERNAME`
+     - `TEST_DATASOURCE_PASSWORD`
+     - `TEST_FLYWAY_URL` (`jdbc:postgresql://<test-direct-host>/neondb?sslmode=require`)
+     - `TEST_FLYWAY_USER`
+     - `TEST_FLYWAY_PASSWORD`
+3. **Production Branch (`neondb` on Phase 4 deployment)**:
    - Copy the **pooled** connection string (`-pooler...aws.neon.tech/neondb?sslmode=require`) for `SPRING_DATASOURCE_URL`.
    - Copy the **direct** connection string (`...aws.neon.tech/neondb?sslmode=require`) for `SPRING_FLYWAY_URL`.
-2. **Isolated Testing Branch (for GitHub Actions CI)**:
-   - Create a separate Neon branch (e.g. `ci-test`) and store its URL and credentials as GitHub repository secrets (`TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, `TEST_FLYWAY_PASSWORD`, `TEST_JWT_SECRET`).
 
 ## 2. Backend Deployment on Render (`render.yaml`)
 - **Service Type**: Web Service (Docker via `backend/Dockerfile`, or Java 21 native build `./mvnw -B package -DskipTests` and start `java -Dserver.port=$PORT -jar target/taskflow-backend-0.0.1-SNAPSHOT.jar`).

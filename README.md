@@ -118,6 +118,10 @@ ZenOne/
 
 ## Neon PostgreSQL Configuration
 
+- **Environment isolation**:
+  - **Development** (`SPRING_*`): Dedicated Neon development branch used by `spring-boot:run` and local Docker Compose.
+  - **Integration testing** (`TEST_*`): Dedicated Neon child branch used exclusively by `@ActiveProfiles("test")` (`TaskflowBackendApplicationTests`).
+  - **Production** (`SPRING_*` with `SPRING_PROFILES_ACTIVE=prod`): Dedicated production Neon branch used by Render and Vercel.
 - **Runtime queries** use the Neon **pooled** hostname (`-pooler`) via `SPRING_DATASOURCE_URL` with `?sslmode=require` and HikariCP (`maximum-pool-size: 10`, `minimum-idle: 2`).
 - **Schema migrations** use the Neon **direct** hostname via `SPRING_FLYWAY_URL` with `?sslmode=require` to avoid PgBouncer advisory-lock conflicts.
 - Hibernate runs with `ddl-auto: validate` and UTC JDBC timestamps.
@@ -171,7 +175,7 @@ cd backend
 .\mvnw.cmd clean test
 .\mvnw.cmd package
 ```
-*Note: `TaskflowBackendApplicationTests` activates under `@ActiveProfiles("test")` when OS environment variables `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` are configured for a dedicated isolated Neon integration-testing branch (otherwise skipped cleanly so automated tests do not modify development or production data).*
+*Note: `TaskflowBackendApplicationTests` activates under `@ActiveProfiles("test")` when OS environment variables `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` point to the dedicated isolated Neon integration-testing child branch (**verified 39/39 passing, 0 failed, 0 skipped** locally; otherwise skipped cleanly so automated tests do not modify development or production data).*
 
 ### Frontend Unit Tests & Quality Checks
 ```powershell
@@ -229,8 +233,7 @@ Interactive OpenAPI 3.1 documentation is available when the backend is running:
 ## Known Limitations
 
 - In-memory rate limiting resets on backend restart and is per-instance (adequate for single-instance Render deployment; a shared store like Redis would be required for horizontal multi-instance scaling).
-- Database-modifying Spring Boot context integration tests (`TaskflowBackendApplicationTests`) skip cleanly (`38 passed, 0 failed, 1 skipped`) until a separate isolated Neon integration-testing branch (distinct from the development `testing` branch) and corresponding GitHub Actions `TEST_*` secrets are configured.
-- `Backend CI` runs unit and MockMvc tests on pull requests; running the Spring Boot context integration test (`TaskflowBackendApplicationTests`) inside GitHub Actions requires configuring the `TEST_*` repository secrets.
+- `Backend CI` executes all 38 unit and MockMvc tests on pull requests and `main` pushes; enabling the Spring Boot + Neon integration test (`TaskflowBackendApplicationTests`, verified `39/39` locally) inside remote GitHub Actions `main` runs requires adding the six `TEST_*` repository secrets in GitHub Settings.
 
 ## Live Deployment & Demo Credentials
 
