@@ -1,37 +1,39 @@
 # Development Progress — TaskFlow
 
 ## Current Status
-- **Phase**: Pre-Deployment Verification (**39/39 Backend Tests & 15/15 Frontend Tests Verified; Docker Runtime Blocked on Dev Neon Password Rotation**)
+- **Phase**: Pre-Deployment Verification (**Docker Compose Stack, Live Neon Development DB, Frontend Checks & Playwright E2E Verified; Isolated Integration-Testing Neon Branch Pending**)
 - **Repository**: `https://github.com/kirusigan03/zenone-labs-fullstack-task-kirusigan.git` (`main` pushed)
-- **Latest Code Commit**: `#55` (`backend/.env.example`) — pending `#56` documentation commit
-- **Coding Deadline Compliance**: Completed December 9, 2026 (ahead of December 11, 11:59 PM SLT)
+- **Latest Commits**: `#57` (`33c57ae`) + pending `#58` documentation commit
+- **Coding Deadline Compliance**: Completed December 9–10, 2026 (ahead of December 11, 11:59 PM SLT)
 - **Production Deployment**: Scheduled to begin December 12, 2026
 
 ## Verification Results
-- **Isolated Neon Testing Database (`ep-solitary-dust-bixx3pla`)**:
-  - Configured `TEST_DATASOURCE_URL` (pooled), `TEST_FLYWAY_URL` (direct), `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_USER`, `TEST_FLYWAY_PASSWORD` in local `backend/.env` and loaded into OS process environment.
-  - `.\mvnw.cmd clean test`: **39 tests run — 39 passed, 0 failed, 0 errors, 0 skipped** (`TaskflowBackendApplicationTests` connected to `ep-solitary-dust-bixx3pla`, validated Flyway + Hibernate schema, and booted Spring Boot in 25.016s).
+- **Development Neon Database (`testing` branch — `ep-solitary-dust-bixx3pla`)**:
+  - Updated local `backend/.env` with `SPRING_DATASOURCE_URL` (`ep-solitary-dust-bixx3pla-pooler`) and `SPRING_FLYWAY_URL` (`ep-solitary-dust-bixx3pla`), replacing obsolete `ep-cold-glitter-bikkfwlm`.
+  - Removed all `TEST_*` entries from local `backend/.env` so database-modifying automated integration tests never execute against the development database.
+  - Verified Flyway migrations (`PostgreSQL 18.7`, schema `public` at version `1`), HikariCP pooled startup (`max-lifetime: 240000`, `keepalive-time: 120000`), and Hibernate schema validation (`validate`).
+- **Docker Compose Runtime Verification (`zenone-backend` + `zenone-frontend`)**:
+  - `docker compose config -q`, `docker compose build`, `docker compose up -d --force-recreate`, and `docker compose ps`: both `zenone-backend-1` (`:8080`) and `zenone-frontend-1` (`:3000`) started cleanly and reported `healthy`.
+  - Containerized API checks via runtime Next.js proxy (`http://localhost:3000/api`): `GET /api/health` (`{"status":"UP","service":"taskflow-backend"}`), unauthenticated/missing-CSRF rejection (`403`), task creation & pagination, cross-user isolation (`404`), session & Neon data persistence across `docker compose restart backend`, and disposable task cleanup all passed.
+  - Playwright E2E against rebuilt containers (`npx playwright test`): **1 passed (34.8s)** (registration, CRUD, search, filter, session restore, responsiveness, logout).
+- **Backend Automated Tests & Build (`backend/`)**:
+  - `.\mvnw.cmd clean test`: **39 tests run — 38 passed, 0 failed, 0 errors, 1 skipped** (`TaskflowBackendApplicationTests` safely skipped because `TEST_*` environment variables are unset until a separate isolated integration-testing Neon branch is configured).
   - `.\mvnw.cmd package -DskipTests`: `backend/target/taskflow-backend-0.0.1-SNAPSHOT.jar` built (`BUILD SUCCESS`).
-- **Development Neon Database (`ep-cold-glitter-bikkfwlm`) & Docker Runtime**:
-  - `docker compose config -q`: passed.
-  - `docker compose build`: built `zenone-backend` and `zenone-frontend` images cleanly (`exit 0`).
-  - `docker compose up -d --force-recreate backend`: `zenone-backend-1` failed Flyway startup with `SQL State 28P01: ERROR: password authentication failed for user 'neondb_owner'`. Verified `backend/.env` encoding (no BOM, no CRLF, no extra whitespace) and exact password injection inside container (`PASS_MATCH`); direct host `.\mvnw.cmd spring-boot:run` also received `28P01` from `ep-cold-glitter-bikkfwlm`. Refreshed development credentials from Neon Console are required to complete `docker compose up -d` and containerized Playwright verification.
 - **Frontend Checks (`frontend/`)**:
   - `npm run typecheck`: `0` errors.
   - `npm run lint`: `0` errors.
   - `npm test`: `2` files, **`15/15` passed**.
-  - `npm run build`: `next build` (`standalone` + dynamic `/api/[...path]`) succeeded.
-- **Playwright E2E (`tests/e2e/taskflow.spec.ts`)**:
-  - Previously passed **1/1** (`26.3s`) against standalone Next.js (`:3000`) -> Spring Boot (`:8080`) -> Neon prior to the development DB `28P01` error. Containerized Playwright E2E awaits refreshed dev Neon credentials.
+  - `npm run build`: `next build` (static routes + dynamic `/api/[...path]` proxy) succeeded.
 - **GitHub & GitHub Actions CI**:
   - Public repository pushed to `https://github.com/kirusigan03/zenone-labs-fullstack-task-kirusigan.git`.
-  - `Frontend CI` and `Backend CI` both completed with **`success`** on `main`.
+  - Latest documentation + `#57` runtime proxy/HikariCP commit being pushed and verified on `Frontend CI` and `Backend CI`.
 
 ## Remaining Blockers
-1. **Development Neon Password (`ep-cold-glitter-bikkfwlm`)**: Provide refreshed `neondb_owner` password in `backend/.env` so `docker compose up -d` and containerized Playwright verification can run end-to-end.
-2. **GitHub Actions `TEST_*` Secrets**: Configure `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` in GitHub repository Secrets for remote CI DB integration runs (cannot be set locally without `gh` auth/PAT).
+1. **Isolated Neon Integration-Testing Branch**: Provide credentials for a dedicated Neon integration-testing branch (separate from the `ep-solitary-dust-bixx3pla` development `testing` branch) before setting `TEST_*` environment variables and enabling `TaskflowBackendApplicationTests`.
+2. **GitHub Actions `TEST_*` Secrets**: Configure `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` for that isolated integration-testing branch in GitHub repository Secrets (cannot be set locally without `gh` auth/PAT).
 
 ## Recent Commits
-- `4f75dc9` `#52, add technical walkthrough and Docker npm retry configuration`
-- `3e344f8` `#53, run frontend and backend CI on all main pushes`
 - `825627a` `#54, update verification status with CI, GitHub, and Docker results`
+- `c1317aa` `#55, clarify isolated test environment variable placeholders`
+- `8d48ea8` `#56, document backend verification and dev Neon blocker`
+- `33c57ae` `#57, strip Expect header in API proxy and tune HikariCP for Neon`

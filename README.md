@@ -171,7 +171,7 @@ cd backend
 .\mvnw.cmd clean test
 .\mvnw.cmd package
 ```
-*Note: `TaskflowBackendApplicationTests` activates under `@ActiveProfiles("test")` when OS environment variables `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` are set (verified `39/39` passing against the isolated Neon testing branch).*
+*Note: `TaskflowBackendApplicationTests` activates under `@ActiveProfiles("test")` when OS environment variables `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` are configured for a dedicated isolated Neon integration-testing branch (otherwise skipped cleanly so automated tests do not modify development or production data).*
 
 ### Frontend Unit Tests & Quality Checks
 ```powershell
@@ -229,7 +229,7 @@ Interactive OpenAPI 3.1 documentation is available when the backend is running:
 ## Known Limitations
 
 - In-memory rate limiting resets on backend restart and is per-instance (adequate for single-instance Render deployment; a shared store like Redis would be required for horizontal multi-instance scaling).
-- Docker images (`zenone-backend`, `zenone-frontend`) built cleanly via `docker compose build`, while `docker compose up -d` runtime verification is pending refreshed `neondb_owner` credentials for the development Neon endpoint (`ep-cold-glitter-bikkfwlm`).
+- Database-modifying Spring Boot context integration tests (`TaskflowBackendApplicationTests`) skip cleanly (`38 passed, 0 failed, 1 skipped`) until a separate isolated Neon integration-testing branch (distinct from the development `testing` branch) and corresponding GitHub Actions `TEST_*` secrets are configured.
 - `Backend CI` runs unit and MockMvc tests on pull requests; running the Spring Boot context integration test (`TaskflowBackendApplicationTests`) inside GitHub Actions requires configuring the `TEST_*` repository secrets.
 
 ## Live Deployment & Demo Credentials
