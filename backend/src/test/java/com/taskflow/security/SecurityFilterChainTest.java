@@ -98,7 +98,8 @@ class SecurityFilterChainTest {
         UUID userId = UUID.randomUUID();
         String token = jwtService.generateToken(userId, "user@example.com");
 
-        when(taskService.getTasks(eq(userId), any(), any(), any(), eq(0), eq(20), eq("createdAt"), eq("desc")))
+        when(taskService.getTasks(
+                eq(userId), any(), any(), any(), any(), any(), eq(0), eq(20), eq("createdAt"), eq("desc")))
                 .thenReturn(new TaskPageResponse(List.of(), 0, 20, 0, 0, true, true));
 
         mockMvc.perform(get("/tasks")

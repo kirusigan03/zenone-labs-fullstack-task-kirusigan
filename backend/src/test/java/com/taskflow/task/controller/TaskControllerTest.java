@@ -154,7 +154,7 @@ class TaskControllerTest {
 
         when(taskService.getTasks(
                 eq(userId), eq(TaskStatus.IN_PROGRESS), eq(TaskPriority.HIGH), eq("Deploy"),
-                eq(0), eq(20), eq("priority"), eq("desc")))
+                any(), any(), eq(0), eq(20), eq("priority"), eq("desc")))
                 .thenReturn(page);
 
         mockMvc.perform(get("/tasks")
@@ -166,6 +166,30 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.content[0].id").value(taskId.toString()))
                 .andExpect(jsonPath("$.content[0].priority").value("HIGH"))
                 .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void getTasks_supportsDueDateRangeAndRejectsInvalidDate() throws Exception {
+        LocalDate from = LocalDate.of(2026, 12, 1);
+        LocalDate to = LocalDate.of(2026, 12, 31);
+        TaskPageResponse page = new TaskPageResponse(List.of(), 0, 20, 0, 0, true, true);
+
+        when(taskService.getTasks(
+                eq(userId), any(), any(), any(), eq(from), eq(to),
+                eq(0), eq(20), eq("dueDate"), eq("asc")))
+                .thenReturn(page);
+
+        mockMvc.perform(get("/tasks")
+                        .param("dueFrom", "2026-12-01")
+                        .param("dueTo", "2026-12-31")
+                        .param("sortBy", "dueDate")
+                        .param("sortDir", "asc"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/tasks")
+                        .param("dueFrom", "not-a-date"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Invalid Parameter"));
     }
 
     @Test

@@ -127,6 +127,11 @@ class TaskServiceTest {
                 () -> taskService.getTasks(userId, null, null, null, 0, 101, "createdAt", "desc"));
         assertThrows(IllegalArgumentException.class,
                 () -> taskService.getTasks(userId, null, null, null, -1, 10, "createdAt", "desc"));
+        assertThrows(IllegalArgumentException.class,
+                () -> taskService.getTasks(
+                        userId, null, null, null,
+                        LocalDate.of(2026, 12, 31), LocalDate.of(2026, 12, 1),
+                        0, 10, "dueDate", "asc"));
     }
 
     @Test

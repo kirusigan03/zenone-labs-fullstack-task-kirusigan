@@ -51,13 +51,20 @@ class TaskflowBackendApplicationTests {
 
         try {
             TaskResponse low = taskService.createTask(owner.getId(),
-                    new TaskRequest("Low task", "Desc", TaskStatus.TODO, LocalDate.now().plusDays(1), TaskPriority.LOW));
+                    new TaskRequest("Low task", "Desc", TaskStatus.TODO, LocalDate.of(2026, 11, 20), TaskPriority.LOW));
             TaskResponse defaulted = taskService.createTask(owner.getId(),
                     new TaskRequest("Default priority task", "Desc", TaskStatus.IN_PROGRESS, null));
             TaskResponse high = taskService.createTask(owner.getId(),
-                    new TaskRequest("High task", "Desc", TaskStatus.TODO, LocalDate.now().plusDays(2), TaskPriority.HIGH));
+                    new TaskRequest("High task", "Desc", TaskStatus.TODO, LocalDate.of(2026, 12, 15), TaskPriority.HIGH));
 
             assertEquals(TaskPriority.MEDIUM, defaulted.priority());
+
+            TaskPageResponse decRange = taskService.getTasks(
+                    owner.getId(), null, null, null,
+                    LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31),
+                    0, 10, "dueDate", "asc");
+            assertEquals(1, decRange.totalElements());
+            assertEquals(high.id(), decRange.content().get(0).id());
 
             TaskPageResponse desc = taskService.getTasks(
                     owner.getId(), null, null, null, 0, 10, "priority", "desc");

@@ -11,7 +11,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -37,12 +39,16 @@ public class TaskController {
     }
 
     @GetMapping
-    @Operation(summary = "List tasks for the authenticated user with filtering, search, pagination, and sorting")
+    @Operation(summary = "List tasks for the authenticated user with filtering, date range, search, pagination, and sorting")
     public ResponseEntity<TaskPageResponse> getTasks(
             @AuthenticationPrincipal UUID userId,
             @Parameter(description = "Filter by task status") @RequestParam(required = false) TaskStatus status,
             @Parameter(description = "Filter by task priority") @RequestParam(required = false) TaskPriority priority,
             @Parameter(description = "Search in title or description") @RequestParam(required = false) String search,
+            @Parameter(description = "Include tasks due on or after this ISO date (YYYY-MM-DD)")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dueFrom,
+            @Parameter(description = "Include tasks due on or before this ISO date (YYYY-MM-DD)")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dueTo,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @Parameter(description = "Sort field: createdAt, dueDate, updatedAt, title, or priority")
@@ -50,7 +56,7 @@ public class TaskController {
             @RequestParam(defaultValue = "desc") String sortDir
     ) {
         return ResponseEntity.ok(
-                taskService.getTasks(userId, status, priority, search, page, size, sortBy, sortDir)
+                taskService.getTasks(userId, status, priority, search, dueFrom, dueTo, page, size, sortBy, sortDir)
         );
     }
 

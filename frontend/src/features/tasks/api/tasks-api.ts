@@ -15,6 +15,8 @@ export const tasksApi = {
     if (params.search && params.search.trim().length > 0) {
       searchParams.set("search", params.search.trim());
     }
+    if (params.dueFrom) searchParams.set("dueFrom", params.dueFrom);
+    if (params.dueTo) searchParams.set("dueTo", params.dueTo);
     if (params.page !== undefined) searchParams.set("page", String(params.page));
     if (params.size !== undefined) searchParams.set("size", String(params.size));
     if (params.sortBy) searchParams.set("sortBy", params.sortBy);

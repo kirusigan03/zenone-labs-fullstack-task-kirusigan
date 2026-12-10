@@ -82,6 +82,25 @@ public class TaskService {
             String sortBy,
             String sortDir
     ) {
+        return getTasks(userId, status, priority, search, null, null, page, size, sortBy, sortDir);
+    }
+
+    @Transactional(readOnly = true)
+    public TaskPageResponse getTasks(
+            UUID userId,
+            TaskStatus status,
+            TaskPriority priority,
+            String search,
+            LocalDate dueFrom,
+            LocalDate dueTo,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir
+    ) {
+        if (dueFrom != null && dueTo != null && dueFrom.isAfter(dueTo)) {
+            throw new IllegalArgumentException("dueFrom must not be after dueTo");
+        }
         if (page < 0) {
             throw new IllegalArgumentException("Page index must be 0 or greater");
         }
@@ -105,6 +124,8 @@ public class TaskService {
                 status,
                 priority,
                 normalizedSearch,
+                dueFrom,
+                dueTo,
                 semanticPrioritySort ? direction : null
         );
         Page<Task> taskPage = taskRepository.findAll(spec, pageable);
@@ -170,6 +191,8 @@ public class TaskService {
             TaskStatus status,
             TaskPriority priority,
             String normalizedSearch,
+            LocalDate dueFrom,
+            LocalDate dueTo,
             Sort.Direction prioritySortDirection
     ) {
         return (root, query, cb) -> {
@@ -182,6 +205,16 @@ public class TaskService {
 
             if (priority != null) {
                 predicates.add(cb.equal(root.get("priority"), priority));
+            }
+
+            if (dueFrom != null) {
+                predicates.add(cb.isNotNull(root.get("dueDate")));
+                predicates.add(cb.greaterThanOrEqualTo(root.get("dueDate"), dueFrom));
+            }
+
+            if (dueTo != null) {
+                predicates.add(cb.isNotNull(root.get("dueDate")));
+                predicates.add(cb.lessThanOrEqualTo(root.get("dueDate"), dueTo));
             }
 
             if (normalizedSearch != null) {

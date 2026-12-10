@@ -3,7 +3,15 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Kanban, LayoutDashboard, ListTodo, LogOut, Menu, X } from "lucide-react";
+import {
+  CalendarDays,
+  Kanban,
+  LayoutDashboard,
+  ListTodo,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react";
 import { TaskFlowLogo } from "@/components/shared/taskflow-logo";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
@@ -13,6 +21,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/tasks", label: "All Tasks", icon: ListTodo },
   { href: "/board", label: "Board", icon: Kanban },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
 ] as const;
 
 function getInitials(name: string): string {

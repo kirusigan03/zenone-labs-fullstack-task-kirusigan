@@ -70,6 +70,8 @@ export interface TaskQueryParams {
   status?: TaskStatus | "";
   priority?: TaskPriority | "";
   search?: string;
+  dueFrom?: string;
+  dueTo?: string;
   page?: number;
   size?: number;
   sortBy?: TaskSortField;
