@@ -13,6 +13,7 @@ const HOP_BY_HOP_REQUEST_HEADERS = new Set([
   "upgrade",
   "host",
   "content-length",
+  "expect",
 ]);
 
 const HOP_BY_HOP_RESPONSE_HEADERS = new Set([
