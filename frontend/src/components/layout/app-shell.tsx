@@ -21,6 +21,60 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+interface SidebarProfileFooterProps {
+  user: { name: string; email: string } | null | undefined;
+  initials: string;
+  isLoggingOut: boolean;
+  onLogout: () => void;
+}
+
+function SidebarProfileFooter({
+  user,
+  initials,
+  isLoggingOut,
+  onLogout,
+}: SidebarProfileFooterProps) {
+  return (
+    <div className="mt-auto border-t border-[#E2E8F0] bg-white p-4 space-y-3">
+      {user && (
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            aria-hidden="true"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEF2FF] text-sm font-semibold text-[#4F46E5] ring-1 ring-[#E0E7FF] select-none"
+          >
+            {initials}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p
+              title={user.name}
+              className="truncate text-sm font-semibold leading-5 text-[#0F172A]"
+            >
+              {user.name}
+            </p>
+            <p
+              title={user.email}
+              className="truncate text-xs leading-4 text-[#64748B]"
+            >
+              {user.email}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <Button
+        variant="outline"
+        size="md"
+        className="w-full h-10 rounded-lg border-[#E2E8F0] bg-white px-3.5 text-sm font-medium text-[#334155] shadow-2xs hover:border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0F172A] active:bg-[#F1F5F9]"
+        onClick={onLogout}
+        disabled={isLoggingOut}
+      >
+        <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>{isLoggingOut ? "Signing out..." : "Sign out"}</span>
+      </Button>
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, logout, isLoggingOut } = useAuth();
@@ -48,14 +102,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to main content
       </a>
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-[#E2E8F0] lg:bg-white">
-        <div className="flex h-16 items-center border-b border-[#E2E8F0] px-6">
-          <Link href="/dashboard" className="focus-visible:outline-none">
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-[#E2E8F0] lg:bg-white">
+        <div className="flex h-16 shrink-0 items-center border-b border-[#E2E8F0] px-6">
+          <Link href="/dashboard" className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-2">
             <TaskFlowLogo />
           </Link>
         </div>
 
-        <nav aria-label="Main navigation" className="flex-1 space-y-1 p-4">
+        <nav aria-label="Main navigation" className="flex-1 overflow-y-auto space-y-1 p-4">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
@@ -77,35 +131,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="border-t border-[#E2E8F0] p-4 space-y-3">
-          {user && (
-            <div className="flex items-center gap-3 px-1">
-              <div
-                aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EEF2FF] text-xs font-semibold text-[#4F46E5]"
-              >
-                {initials}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-[#0F172A]">
-                  {user.name}
-                </p>
-                <p className="truncate text-xs text-[#64748B]">{user.email}</p>
-              </div>
-            </div>
-          )}
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full justify-start text-[#475569]"
-            onClick={() => void logout()}
-            disabled={isLoggingOut}
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span>{isLoggingOut ? "Signing out..." : "Sign out"}</span>
-          </Button>
-        </div>
+        <SidebarProfileFooter
+          user={user}
+          initials={initials}
+          isLoggingOut={isLoggingOut}
+          onLogout={() => void logout()}
+        />
       </aside>
 
       {/* Mobile Header */}
@@ -134,9 +165,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {mobileMenuOpen && (
             <div
               id="mobile-navigation-drawer"
-              className="border-t border-[#E2E8F0] bg-white px-4 py-3 space-y-3"
+              className="border-t border-[#E2E8F0] bg-white"
             >
-              <nav aria-label="Mobile navigation" className="space-y-1">
+              <nav aria-label="Mobile navigation" className="p-4 space-y-1">
                 {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
                   const active = pathname === href || pathname.startsWith(`${href}/`);
                   return (
@@ -159,25 +190,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 })}
               </nav>
 
-              <div className="border-t border-[#E2E8F0] pt-3 flex items-center justify-between gap-3">
-                {user && (
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#0F172A]">
-                      {user.name}
-                    </p>
-                    <p className="truncate text-xs text-[#64748B]">{user.email}</p>
-                  </div>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void logout()}
-                  disabled={isLoggingOut}
-                >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                  <span>{isLoggingOut ? "Signing out..." : "Sign out"}</span>
-                </Button>
-              </div>
+              <SidebarProfileFooter
+                user={user}
+                initials={initials}
+                isLoggingOut={isLoggingOut}
+                onLogout={() => {
+                  setMobileMenuOpen(false);
+                  void logout();
+                }}
+              />
             </div>
           )}
         </header>
