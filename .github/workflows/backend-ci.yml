@@ -45,7 +45,14 @@ jobs:
           TEST_FLYWAY_USER: ${{ github.event_name == 'push' && secrets.TEST_FLYWAY_USER || '' }}
           TEST_FLYWAY_PASSWORD: ${{ github.event_name == 'push' && secrets.TEST_FLYWAY_PASSWORD || '' }}
           TEST_JWT_SECRET: ${{ github.event_name == 'push' && secrets.TEST_JWT_SECRET || '' }}
-        run: ./mvnw -B test
+        run: |
+          for var in TEST_DATASOURCE_URL TEST_DATASOURCE_USERNAME TEST_DATASOURCE_PASSWORD TEST_FLYWAY_URL TEST_FLYWAY_USER TEST_FLYWAY_PASSWORD TEST_JWT_SECRET; do
+            eval "val=\${$var:-}"
+            if [ -z "$val" ]; then
+              unset "$var"
+            fi
+          done
+          ./mvnw -B test
 
       - name: Package executable JAR
         run: ./mvnw -B package -DskipTests
