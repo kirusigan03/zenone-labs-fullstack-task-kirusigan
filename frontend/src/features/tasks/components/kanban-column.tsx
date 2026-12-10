@@ -59,9 +59,9 @@ export function KanbanColumn({
       aria-label={`${label} column`}
       data-testid={`kanban-column-${status}`}
       className={cn(
-        "flex flex-col rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 min-h-[26rem] transition-colors",
+        "flex flex-col rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 min-h-[26rem] transition-colors motion-reduce:transition-none",
         accentBorderClass,
-        isOver && "ring-2 ring-[#4F46E5] bg-[#EEF2FF]/50"
+        isOver && "border-[#4F46E5] ring-2 ring-[#4F46E5] bg-[#EEF2FF]/70 shadow-sm"
       )}
     >
       <div className="mb-3 flex items-center justify-between gap-2 px-0.5">
@@ -121,9 +121,18 @@ export function KanbanColumn({
             </Button>
           </div>
         ) : tasks.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-white/60 px-4 py-8 text-center">
+          <div
+            className={cn(
+              "flex flex-col items-center justify-center rounded-xl border border-dashed bg-white/60 px-4 py-8 text-center transition-colors motion-reduce:transition-none",
+              isOver
+                ? "border-[#4F46E5] bg-[#EEF2FF]/60"
+                : "border-[#CBD5E1]"
+            )}
+          >
             <p className="text-xs font-medium text-[#64748B]">
-              No {label.toLowerCase()} tasks
+              {isOver
+                ? `Drop here to move to ${label}`
+                : `No ${label.toLowerCase()} tasks`}
             </p>
             <Button
               variant="outline"

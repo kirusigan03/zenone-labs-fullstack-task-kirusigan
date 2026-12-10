@@ -1,14 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  type Announcements,
+  type CollisionDetection,
   DndContext,
   DragOverlay,
+  KeyboardCode,
+  type KeyboardCoordinateGetter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   type DragEndEvent,
   type DragStartEvent,
+  closestCenter,
+  pointerWithin,
+  rectIntersection,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -53,6 +60,111 @@ const BOARD_COLUMNS: ReadonlyArray<{
     accentBorderClass: "border-t-2 border-t-[#16A34A]",
   },
 ];
+
+const COLUMN_ORDER: readonly TaskStatus[] = [
+  "TODO",
+  "IN_PROGRESS",
+  "COMPLETED",
+];
+
+function getStatusColumnName(id: unknown): string {
+  switch (id) {
+    case "TODO":
+      return "To Do";
+    case "IN_PROGRESS":
+      return "In Progress";
+    case "COMPLETED":
+      return "Completed";
+    default:
+      return String(id ?? "");
+  }
+}
+
+/**
+ * Prefer the column directly under the pointer so dropping anywhere in a
+ * column (including over existing cards or empty space) reliably selects it.
+ */
+const kanbanCollisionDetection: CollisionDetection = (args) => {
+  const pointerCollisions = pointerWithin(args);
+  if (pointerCollisions.length > 0) {
+    return pointerCollisions;
+  }
+  const rectCollisions = rectIntersection(args);
+  if (rectCollisions.length > 0) {
+    return rectCollisions;
+  }
+  return closestCenter(args);
+};
+
+/**
+ * Keyboard coordinate getter that moves focus directly to the center of the
+ * previous or next Kanban column on Left/Right arrow presses.
+ */
+const kanbanKeyboardCoordinates: KeyboardCoordinateGetter = (
+  event,
+  { currentCoordinates, context }
+) => {
+  if (
+    event.code !== KeyboardCode.Left &&
+    event.code !== KeyboardCode.Right
+  ) {
+    return undefined;
+  }
+
+  const droppableRects = Array.from(context.droppableRects.entries())
+    .filter(([id]) => COLUMN_ORDER.includes(id as TaskStatus))
+    .sort(([, a], [, b]) => a.left - b.left);
+
+  if (droppableRects.length === 0) {
+    return undefined;
+  }
+
+  let currentIndex = droppableRects.findIndex(
+    ([, rect]) =>
+      currentCoordinates.x >= rect.left && currentCoordinates.x <= rect.right
+  );
+
+  if (currentIndex === -1) {
+    currentIndex = 0;
+  }
+
+  const delta = event.code === KeyboardCode.Right ? 1 : -1;
+  const targetIndex = Math.max(
+    0,
+    Math.min(droppableRects.length - 1, currentIndex + delta)
+  );
+  const [, targetRect] = droppableRects[targetIndex];
+
+  return {
+    x: targetRect.left + targetRect.width / 2,
+    y: targetRect.top + Math.min(120, targetRect.height / 2),
+  };
+};
+
+const KANBAN_ANNOUNCEMENTS: Announcements = {
+  onDragStart({ active }) {
+    const title = active.data.current?.task?.title ?? "task";
+    return `Picked up task ${title}. Use left or right arrow keys to move between columns, then press Space to drop.`;
+  },
+  onDragOver({ active, over }) {
+    const title = active.data.current?.task?.title ?? "task";
+    if (over) {
+      return `Task ${title} is over ${getStatusColumnName(over.id)} column.`;
+    }
+    return `Task ${title} is no longer over a column.`;
+  },
+  onDragEnd({ active, over }) {
+    const title = active.data.current?.task?.title ?? "task";
+    if (over) {
+      return `Dropped task ${title} into ${getStatusColumnName(over.id)} column.`;
+    }
+    return `Task ${title} drag ended without changing column.`;
+  },
+  onDragCancel({ active }) {
+    const title = active.data.current?.task?.title ?? "task";
+    return `Cancelled dragging task ${title}.`;
+  },
+};
 
 function flattenColumnTasks(
   pages: Array<{ content: Task[] }> | undefined
@@ -104,16 +216,29 @@ export function KanbanBoard() {
   };
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, {
       activationConstraint: { delay: 180, tolerance: 6 },
     }),
-    useSensor(KeyboardSensor)
+    useSensor(KeyboardSensor, { coordinateGetter: kanbanKeyboardCoordinates })
   );
+
+  useEffect(() => {
+    if (!activeDragTask) return;
+    const previousCursor = document.body.style.cursor;
+    document.body.style.cursor = "grabbing";
+    return () => {
+      document.body.style.cursor = previousCursor;
+    };
+  }, [activeDragTask]);
 
   const handleDragStart = (event: DragStartEvent) => {
     const task = event.active.data.current?.task as Task | undefined;
     setActiveDragTask(task ?? null);
+  };
+
+  const handleDragCancel = () => {
+    setActiveDragTask(null);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -228,9 +353,13 @@ export function KanbanBoard() {
       </div>
 
       <DndContext
+        id="taskflow-kanban-dnd"
         sensors={sensors}
+        collisionDetection={kanbanCollisionDetection}
+        accessibility={{ announcements: KANBAN_ANNOUNCEMENTS }}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
       >
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:items-start">
           {BOARD_COLUMNS.map((col) => {
