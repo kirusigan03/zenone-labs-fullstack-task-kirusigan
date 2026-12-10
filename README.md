@@ -6,16 +6,19 @@ A full-stack task management web application built for the **ZenOne Labs Full St
 
 - **Secure Authentication & Session Management**: User registration, login, session restoration (`GET /auth/me`), and logout using BCrypt password hashing and `HttpOnly` JWT cookies.
 - **CSRF & Abuse Protection**: Cookie-authenticated mutations protected with `XSRF-TOKEN` / `X-XSRF-TOKEN` validation, IP-based authentication rate limiting, strict security headers, and restricted CORS.
-- **User-Scoped Task CRUD**: Create, view, edit, update status (`TODO`, `IN_PROGRESS`, `COMPLETED`), and delete tasks with strict server-side ownership enforcement (`@AuthenticationPrincipal UUID`).
-- **Search, Filtering, Sorting & Pagination**: Server-side JPA Specification filtering by status and case-insensitive title/description search, allowlisted sorting (`createdAt`, `dueDate`, `updatedAt`, `title`), and paginated responses.
-- **Dashboard Statistics & Overdue Tracking**: Real-time counts (`total`, `todo`, `inProgress`, `completed`, `overdue`) and date-only due date formatting without timezone drift.
+- **User-Scoped Task CRUD & Priorities**: Create, view, edit, update status (`TODO`, `IN_PROGRESS`, `COMPLETED`), prioritize (`LOW`, `MEDIUM`, `HIGH`), and delete tasks with strict server-side ownership enforcement (`@AuthenticationPrincipal UUID`).
+- **Kanban Board (`/board`)**: Drag-and-drop workflow across To Do, In Progress, and Completed columns using `@dnd-kit/core`, accessible non-drag status controls, bounded column loading, and optimistic rollback on failure.
+- **Calendar View (`/calendar`)**: Monthly due-date grid backed by `dueFrom`/`dueTo` date-range queries, month/Today navigation, selected-date task inspector, overflow badges, and date-prefilled task creation.
+- **Dashboard Analytics (`/dashboard`)**: Completion rate progress bar, SVG status distribution donut chart with accessible legend, horizontal priority breakdown, and bounded 7-day upcoming deadline and overdue panels.
+- **Profile Settings (`/settings`)**: Full-name updates (`PATCH /users/me`) and rate-limited password changes (`PUT /users/me/password`) backed by `token_version` JWT session revocation.
+- **Search, Filtering, Sorting & Pagination**: Server-side JPA Specification filtering by status, priority, date range, and case-insensitive search, semantic priority sorting (`HIGH` > `MEDIUM` > `LOW`), and paginated responses.
 - **Responsive SaaS UI**: Clean light-mode interface built with Tailwind CSS, Radix Dialog, React Hook Form, Zod, and TanStack Query, verified across `360px` to `1440px` viewports.
 
 ## Technology Stack
 
 | Layer | Technologies |
 |---|---|
-| **Frontend** | Next.js 16.5 (App Router), TypeScript (strict), Tailwind CSS v4, Radix Dialog, Lucide React, React Hook Form, Zod, TanStack Query, Sonner |
+| **Frontend** | Next.js 16.5 (App Router), TypeScript (strict), Tailwind CSS v4, Radix Dialog, `@dnd-kit/core`, Lucide React, React Hook Form, Zod, TanStack Query, Sonner |
 | **Backend** | Java 21 LTS, Spring Boot 4.2.0, Spring Web, Spring Security, Spring Data JPA, Hibernate 7, Jakarta Validation, JJWT 0.12.6, BCrypt, Flyway, Springdoc OpenAPI 2.8.5, Actuator |
 | **Database** | Neon PostgreSQL (`sslmode=require`, HikariCP pooled runtime + direct Flyway migrations) |
 | **Testing** | JUnit 5, Mockito, MockMvc, Vitest, React Testing Library, Playwright |
@@ -39,19 +42,35 @@ Spring Boot Modular Monolith (Java 21)
 
 ## Application Screenshots
 
-### Desktop (`1440x900`)
+### Desktop (`1280x800` / `1440x900`)
 | Login | Registration |
 |---|---|
 | ![Login Screen](docs/screenshots/login-desktop.png) | ![Registration Screen](docs/screenshots/register-desktop.png) |
 
-| Dashboard | All Tasks |
+| Dashboard & Analytics | All Tasks & Priority Filters |
 |---|---|
 | ![Dashboard](docs/screenshots/dashboard-desktop.png) | ![All Tasks](docs/screenshots/tasks-desktop.png) |
+
+| Kanban Board | Calendar View |
+|---|---|
+| ![Kanban Board](docs/screenshots/board-desktop.png) | ![Calendar View](docs/screenshots/calendar-desktop.png) |
+
+| Profile Settings | |
+|---|---|
+| ![Profile Settings](docs/screenshots/settings-desktop.png) | |
 
 ### Mobile (`390x844`)
 | Mobile Dashboard | Mobile All Tasks |
 |---|---|
 | <img src="docs/screenshots/dashboard-mobile-390.png" alt="Mobile Dashboard" width="280" /> | <img src="docs/screenshots/tasks-mobile-390.png" alt="Mobile All Tasks" width="280" /> |
+
+| Mobile Kanban Board | Mobile Calendar |
+|---|---|
+| <img src="docs/screenshots/board-mobile-390.png" alt="Mobile Kanban Board" width="280" /> | <img src="docs/screenshots/calendar-mobile-390.png" alt="Mobile Calendar" width="280" /> |
+
+| Mobile Settings | |
+|---|---|
+| <img src="docs/screenshots/settings-mobile-390.png" alt="Mobile Settings" width="280" /> | |
 
 ## Project Structure
 
@@ -61,9 +80,9 @@ ZenOne/
 ├── backend/                 # Spring Boot 4.2.0 / Java 21 API
 │   ├── src/main/java/com/taskflow/
 │   │   ├── auth/            # Auth controller, service, DTOs
-│   │   ├── user/            # User entity & repository
-│   │   ├── task/            # Task entity, specs, mapper, service, controller
-│   │   ├── security/        # JWT, CSRF, rate limiter, SecurityConfig
+│   │   ├── user/            # User entity, repository, profile/password service & controller
+│   │   ├── task/            # Task entity, priority enum, specs, mapper, service, controller
+│   │   ├── security/        # JWT (with token_version), CSRF, rate limiter, SecurityConfig
 │   │   ├── config/          # OpenAPI / Swagger config
 │   │   └── common/          # Health controller & RFC 9457 exception handler
 │   ├── src/main/resources/db/migration/
@@ -71,7 +90,7 @@ ZenOne/
 ├── frontend/                # Next.js App Router UI
 │   ├── src/app/
 │   │   ├── (auth)/          # /login, /register
-│   │   ├── (dashboard)/     # /dashboard, /tasks
+│   │   ├── (dashboard)/     # /dashboard, /tasks, /board, /calendar, /settings
 │   │   └── api/[...path]/   # Runtime same-origin proxy to BACKEND_URL
 │   ├── src/features/        # Auth, dashboard, and task modules
 │   ├── src/components/      # Layout shell & reusable UI primitives
@@ -155,6 +174,8 @@ ZenOne/
 
 Flyway executes versioned SQL migrations from `backend/src/main/resources/db/migration/`:
 - `V1__init_schema.sql`: Creates `users` and `tasks` tables with UUID primary keys, unique email constraint, foreign key cascade, status check constraint (`TODO`, `IN_PROGRESS`, `COMPLETED`), UTC timestamps, `DATE` due dates, and composite ownership indexes (`idx_tasks_user_id`, `idx_tasks_user_status`, `idx_tasks_user_due_date`, `idx_tasks_user_created_at`).
+- `V2__add_task_priority.sql`: Adds `priority VARCHAR(16) NOT NULL DEFAULT 'MEDIUM'` (`LOW`, `MEDIUM`, `HIGH` check constraint) and composite index `idx_tasks_user_priority`.
+- `V3__add_user_token_version.sql`: Adds `token_version INTEGER NOT NULL DEFAULT 0` to `users` for stateless JWT session invalidation on password change.
 
 ## Docker Setup
 
@@ -175,7 +196,7 @@ cd backend
 .\mvnw.cmd clean test
 .\mvnw.cmd package
 ```
-*Note: `TaskflowBackendApplicationTests` activates under `@ActiveProfiles("test")` when OS environment variables `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` point to the dedicated isolated Neon integration-testing child branch (**verified 39/39 passing, 0 failed, 0 skipped** locally; otherwise skipped cleanly so automated tests do not modify development or production data).*
+*Note: `TaskflowBackendApplicationTests` activates under `@ActiveProfiles("test")` when OS environment variables `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` point to the dedicated isolated Neon integration-testing child branch (**verified 55/55 passing, 0 failed, 0 skipped** locally; otherwise skipped cleanly so automated tests do not modify development or production data).*
 
 ### Frontend Unit Tests & Quality Checks
 ```powershell
@@ -203,12 +224,14 @@ npx playwright test
 | `POST` | `/auth/login` | Public | Authenticate user & set `HttpOnly` JWT cookie |
 | `POST` | `/auth/logout` | Public | Clear `taskflow_token` cookie |
 | `GET` | `/auth/me` | Authenticated | Return current authenticated user |
-| `GET` | `/tasks` | Authenticated | List owned tasks (`status`, `search`, `page`, `size`, `sortBy`, `sortDir`) |
-| `GET` | `/tasks/stats` | Authenticated | Return user's `total`, `todo`, `inProgress`, `completed`, `overdue` counts |
+| `GET` | `/tasks` | Authenticated | List owned tasks (`status`, `priority`, `dueFrom`, `dueTo`, `search`, `page`, `size`, `sortBy`, `sortDir`) |
+| `GET` | `/tasks/stats` | Authenticated | Return counts, completion rate, priority breakdown, 7-day upcoming deadlines, and overdue tasks |
 | `GET` | `/tasks/{id}` | Authenticated | Get single owned task (`404` if missing or owned by another user) |
-| `POST` | `/tasks` | Authenticated | Create task for authenticated user |
-| `PUT` | `/tasks/{id}` | Authenticated | Update owned task fields and status |
+| `POST` | `/tasks` | Authenticated | Create task for authenticated user (`priority` defaults to `MEDIUM`) |
+| `PUT` | `/tasks/{id}` | Authenticated | Update owned task fields, status, and priority |
 | `DELETE` | `/tasks/{id}` | Authenticated | Delete owned task (`204 No Content`) |
+| `PATCH` | `/users/me` | Authenticated | Update authenticated user's full name |
+| `PUT` | `/users/me/password` | Authenticated | Change password (rate-limited), revoke prior JWTs (`token_version`), and clear cookie |
 
 ## Swagger Documentation
 
@@ -221,7 +244,8 @@ Interactive OpenAPI 3.1 documentation is available when the backend is running:
 - **Password Storage**: BCrypt hashing via Spring Security's `BCryptPasswordEncoder`.
 - **Stateless JWT Cookies**: Signed with HMAC-SHA (`jjwt`), stored exclusively in `HttpOnly` cookies (never in `localStorage` or `sessionStorage`).
 - **CSRF Protection**: `CookieCsrfTokenRepository.withHttpOnlyFalse()` with `X-XSRF-TOKEN` header validation on cookie-authenticated mutations and `NullAuthenticatedSessionStrategy` to prevent token rotation race conditions.
-- **Rate Limiting**: IP-based rate limiter on `/auth/login` and `/auth/register` ignoring untrusted `X-Forwarded-For` headers unless configured behind a trusted proxy (`FORWARD_HEADERS_STRATEGY=framework`).
+- **Rate Limiting**: IP-based rate limiter on `/auth/login`, `/auth/register`, and `/users/me/password` ignoring untrusted `X-Forwarded-For` headers unless configured behind a trusted proxy (`FORWARD_HEADERS_STRATEGY=framework`).
+- **Token Revocation**: Changing a user's password increments `users.token_version` so pre-change JWT cookies fail validation cleanly (`401`).
 - **Ownership & Error Hygiene**: User identity is derived solely from `@AuthenticationPrincipal UUID`; errors return RFC 9457 `ProblemDetail` JSON without stack traces.
 
 ## Design Decisions
@@ -233,13 +257,13 @@ Interactive OpenAPI 3.1 documentation is available when the backend is running:
 ## Known Limitations
 
 - In-memory rate limiting resets on backend restart and is per-instance (adequate for single-instance Render deployment; a shared store like Redis would be required for horizontal multi-instance scaling).
-- `Backend CI` executes all 38 unit and MockMvc tests on pull requests and `main` pushes; enabling the Spring Boot + Neon integration test (`TaskflowBackendApplicationTests`, verified `39/39` locally) inside remote GitHub Actions `main` runs requires adding the six `TEST_*` repository secrets in GitHub Settings.
+- `Backend CI` executes all 54 unit and MockMvc tests on pull requests and `main` pushes; enabling the Spring Boot + Neon integration test (`TaskflowBackendApplicationTests`, verified `55/55` locally) inside remote GitHub Actions `main` runs requires adding the six `TEST_*` repository secrets in GitHub Settings.
 
 ## Live Deployment & Demo Credentials
 
-- **Live Frontend URL**: *Pending Phase 4 deployment (scheduled December 12, 2026)*
-- **Live Backend URL**: *Pending Phase 4 deployment (scheduled December 12, 2026)*
-- **Demo Credentials**: *Pending Phase 4 deployment (scheduled December 12, 2026)*
+- **Live Frontend URL**: *Pending production deployment approval*
+- **Live Backend URL**: *Pending production deployment approval*
+- **Demo Credentials**: *Pending production deployment approval*
 
 ## AI Usage Statement
 
