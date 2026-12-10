@@ -3,14 +3,24 @@
 import { ArrowUpDown, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TASK_STATUS_OPTIONS } from "@/features/tasks/utils/task-formatters";
-import type { SortDirection, TaskSortField, TaskStatus } from "@/types/api";
+import {
+  TASK_PRIORITY_OPTIONS,
+  TASK_STATUS_OPTIONS,
+} from "@/features/tasks/utils/task-formatters";
+import type {
+  SortDirection,
+  TaskPriority,
+  TaskSortField,
+  TaskStatus,
+} from "@/types/api";
 
 interface TaskToolbarProps {
   search: string;
   onSearchChange: (value: string) => void;
   status: TaskStatus | "";
   onStatusChange: (status: TaskStatus | "") => void;
+  priority: TaskPriority | "";
+  onPriorityChange: (priority: TaskPriority | "") => void;
   sortBy: TaskSortField;
   onSortByChange: (field: TaskSortField) => void;
   sortDir: SortDirection;
@@ -23,6 +33,7 @@ interface TaskToolbarProps {
 const SORT_OPTIONS: ReadonlyArray<{ value: TaskSortField; label: string }> = [
   { value: "createdAt", label: "Created date" },
   { value: "dueDate", label: "Due date" },
+  { value: "priority", label: "Priority" },
   { value: "updatedAt", label: "Updated date" },
   { value: "title", label: "Title" },
 ];
@@ -32,6 +43,8 @@ export function TaskToolbar({
   onSearchChange,
   status,
   onStatusChange,
+  priority,
+  onPriorityChange,
   sortBy,
   onSortByChange,
   sortDir,
@@ -79,6 +92,20 @@ export function TaskToolbar({
             {TASK_STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by priority"
+            value={priority}
+            onChange={(e) => onPriorityChange(e.target.value as TaskPriority | "")}
+            className="h-10 rounded-lg border border-[#E2E8F0] bg-white px-3 text-sm text-[#0F172A] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20 cursor-pointer"
+          >
+            <option value="">All priorities</option>
+            {TASK_PRIORITY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label} priority
               </option>
             ))}
           </select>

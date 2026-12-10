@@ -12,6 +12,7 @@ import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
 import com.taskflow.task.dto.TaskStatsResponse;
 import com.taskflow.task.entity.Task;
+import com.taskflow.task.entity.TaskPriority;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.mapper.TaskMapper;
 import com.taskflow.task.repository.TaskRepository;
@@ -68,8 +69,24 @@ class TaskServiceTest {
         assertEquals("Write API tests", saved.getTitle());
         assertEquals("Verify ownership", saved.getDescription());
         assertEquals(TaskStatus.TODO, saved.getStatus());
+        assertEquals(TaskPriority.MEDIUM, saved.getPriority());
         assertEquals(dueDate, saved.getDueDate());
         assertEquals(TaskStatus.TODO, response.status());
+        assertEquals(TaskPriority.MEDIUM, response.priority());
+    }
+
+    @Test
+    void createTask_honorsExplicitPriorityWhenProvided() {
+        UUID userId = UUID.randomUUID();
+        User owner = new User("Kirusigan", "kirusigan@example.com", "hashed");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(owner));
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TaskRequest request = new TaskRequest("Urgent patch", "Fix auth", TaskStatus.IN_PROGRESS, null, TaskPriority.HIGH);
+        TaskResponse response = taskService.createTask(userId, request);
+
+        assertEquals(TaskPriority.HIGH, response.priority());
     }
 
     @Test
@@ -92,7 +109,8 @@ class TaskServiceTest {
         when(taskRepository.findAll(org.mockito.ArgumentMatchers.<Specification<Task>>any(), any(Pageable.class)))
                 .thenReturn(page);
 
-        TaskPageResponse response = taskService.getTasks(userId, TaskStatus.IN_PROGRESS, "security", 0, 10, "dueDate", "asc");
+        TaskPageResponse response = taskService.getTasks(
+                userId, TaskStatus.IN_PROGRESS, TaskPriority.HIGH, "security", 0, 10, "dueDate", "asc");
 
         assertEquals(1, response.content().size());
         assertEquals("Review PR", response.content().get(0).title());
@@ -104,11 +122,22 @@ class TaskServiceTest {
         UUID userId = UUID.randomUUID();
 
         assertThrows(IllegalArgumentException.class,
-                () -> taskService.getTasks(userId, null, null, 0, 10, "passwordHash", "desc"));
+                () -> taskService.getTasks(userId, null, null, null, 0, 10, "passwordHash", "desc"));
         assertThrows(IllegalArgumentException.class,
-                () -> taskService.getTasks(userId, null, null, 0, 101, "createdAt", "desc"));
+                () -> taskService.getTasks(userId, null, null, null, 0, 101, "createdAt", "desc"));
         assertThrows(IllegalArgumentException.class,
-                () -> taskService.getTasks(userId, null, null, -1, 10, "createdAt", "desc"));
+                () -> taskService.getTasks(userId, null, null, null, -1, 10, "createdAt", "desc"));
+    }
+
+    @Test
+    void getTasks_supportsSemanticPrioritySorting() {
+        UUID userId = UUID.randomUUID();
+        Page<Task> page = new PageImpl<>(List.of());
+        when(taskRepository.findAll(org.mockito.ArgumentMatchers.<Specification<Task>>any(), any(Pageable.class)))
+                .thenReturn(page);
+
+        TaskPageResponse response = taskService.getTasks(userId, null, null, null, 0, 10, "priority", "desc");
+        assertEquals(0, response.totalElements());
     }
 
     @Test
@@ -125,20 +154,25 @@ class TaskServiceTest {
         UUID userId = UUID.randomUUID();
         UUID taskId = UUID.randomUUID();
         User owner = new User("Kirusigan", "kirusigan@example.com", "hashed");
-        Task existing = new Task("Old title", "Old desc", TaskStatus.TODO, LocalDate.now().plusDays(2), owner);
+        Task existing = new Task("Old title", "Old desc", TaskStatus.TODO, TaskPriority.HIGH, LocalDate.now().plusDays(2), owner);
 
         when(taskRepository.findByIdAndUserId(taskId, userId)).thenReturn(Optional.of(existing));
         when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
 
         LocalDate newDueDate = LocalDate.now().plusDays(5);
-        TaskRequest updateRequest = new TaskRequest("  New title  ", "  Updated desc  ", TaskStatus.COMPLETED, newDueDate);
+        TaskRequest updateWithoutPriority = new TaskRequest("  New title  ", "  Updated desc  ", TaskStatus.COMPLETED, newDueDate);
 
-        TaskResponse response = taskService.updateTask(userId, taskId, updateRequest);
+        TaskResponse preservedResponse = taskService.updateTask(userId, taskId, updateWithoutPriority);
 
-        assertEquals("New title", response.title());
-        assertEquals("Updated desc", response.description());
-        assertEquals(TaskStatus.COMPLETED, response.status());
-        assertEquals(newDueDate, response.dueDate());
+        assertEquals("New title", preservedResponse.title());
+        assertEquals("Updated desc", preservedResponse.description());
+        assertEquals(TaskStatus.COMPLETED, preservedResponse.status());
+        assertEquals(TaskPriority.HIGH, preservedResponse.priority());
+        assertEquals(newDueDate, preservedResponse.dueDate());
+
+        TaskRequest updateWithPriority = new TaskRequest("New title", "Updated desc", TaskStatus.COMPLETED, newDueDate, TaskPriority.LOW);
+        TaskResponse updatedPriorityResponse = taskService.updateTask(userId, taskId, updateWithPriority);
+        assertEquals(TaskPriority.LOW, updatedPriorityResponse.priority());
     }
 
     @Test

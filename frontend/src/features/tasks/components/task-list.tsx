@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskStatusBadge } from "@/features/tasks/components/task-status-badge";
+import { TaskPriorityBadge } from "@/features/tasks/components/task-priority-badge";
 import {
   TASK_STATUS_OPTIONS,
   formatDueDate,
@@ -136,10 +137,11 @@ export function TaskList({
         <table className="w-full table-fixed border-collapse text-left">
           <thead>
             <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-              <th className="w-[38%] px-4 py-3">Task</th>
-              <th className="w-[18%] px-4 py-3">Status</th>
-              <th className="w-[20%] px-4 py-3">Due date</th>
-              <th className="w-[24%] px-4 py-3 text-right">Actions</th>
+              <th className="w-[34%] px-4 py-3">Task</th>
+              <th className="w-[14%] px-4 py-3">Priority</th>
+              <th className="w-[16%] px-4 py-3">Status</th>
+              <th className="w-[16%] px-4 py-3">Due date</th>
+              <th className="w-[20%] px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E2E8F0]">
@@ -174,6 +176,9 @@ export function TaskList({
                     )}
                   </td>
                   <td className="px-4 py-3.5 align-middle">
+                    <TaskPriorityBadge priority={task.priority} />
+                  </td>
+                  <td className="px-4 py-3.5 align-middle">
                     {onStatusChange ? (
                       <select
                         aria-label={`Status for ${task.title}`}
@@ -191,7 +196,10 @@ export function TaskList({
                         ))}
                       </select>
                     ) : (
-                      <TaskStatusBadge status={task.status} />
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <TaskStatusBadge status={task.status} />
+                  <TaskPriorityBadge priority={task.priority} />
+                </div>
                     )}
                   </td>
                   <td className="px-4 py-3.5 align-middle">
@@ -278,7 +286,10 @@ export function TaskList({
                     </p>
                   )}
                 </div>
-                <TaskStatusBadge status={task.status} />
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <TaskStatusBadge status={task.status} />
+                  <TaskPriorityBadge priority={task.priority} />
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

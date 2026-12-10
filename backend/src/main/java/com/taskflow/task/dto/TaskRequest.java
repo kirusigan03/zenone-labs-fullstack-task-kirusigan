@@ -1,5 +1,6 @@
 package com.taskflow.task.dto;
 
+import com.taskflow.task.entity.TaskPriority;
 import com.taskflow.task.entity.TaskStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -15,6 +16,11 @@ public record TaskRequest(
 
         TaskStatus status,
 
-        LocalDate dueDate
+        LocalDate dueDate,
+
+        TaskPriority priority
 ) {
+    public TaskRequest(String title, String description, TaskStatus status, LocalDate dueDate) {
+        this(title, description, status, dueDate, null);
+    }
 }

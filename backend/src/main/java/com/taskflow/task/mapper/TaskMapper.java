@@ -2,6 +2,7 @@ package com.taskflow.task.mapper;
 
 import com.taskflow.task.dto.TaskResponse;
 import com.taskflow.task.entity.Task;
+import com.taskflow.task.entity.TaskPriority;
 import com.taskflow.task.entity.TaskStatus;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -21,6 +22,7 @@ public class TaskMapper {
                 task.getTitle(),
                 task.getDescription(),
                 task.getStatus(),
+                task.getPriority() != null ? task.getPriority() : TaskPriority.MEDIUM,
                 task.getDueDate(),
                 overdue,
                 task.getCreatedAt(),

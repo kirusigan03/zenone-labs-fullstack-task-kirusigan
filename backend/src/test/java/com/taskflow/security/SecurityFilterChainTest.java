@@ -17,6 +17,7 @@ import com.taskflow.task.controller.TaskController;
 import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
+import com.taskflow.task.entity.TaskPriority;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.service.TaskService;
 import com.taskflow.user.repository.UserRepository;
@@ -97,7 +98,7 @@ class SecurityFilterChainTest {
         UUID userId = UUID.randomUUID();
         String token = jwtService.generateToken(userId, "user@example.com");
 
-        when(taskService.getTasks(eq(userId), any(), any(), eq(0), eq(20), eq("createdAt"), eq("desc")))
+        when(taskService.getTasks(eq(userId), any(), any(), any(), eq(0), eq(20), eq("createdAt"), eq("desc")))
                 .thenReturn(new TaskPageResponse(List.of(), 0, 20, 0, 0, true, true));
 
         mockMvc.perform(get("/tasks")
@@ -132,7 +133,7 @@ class SecurityFilterChainTest {
         Cookie xsrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
 
         TaskResponse created = new TaskResponse(
-                UUID.randomUUID(), "CSRF protected task", null, TaskStatus.TODO, null, false, Instant.now(), Instant.now());
+                UUID.randomUUID(), "CSRF protected task", null, TaskStatus.TODO, TaskPriority.MEDIUM, null, false, Instant.now(), Instant.now());
         when(taskService.createTask(eq(userId), any(TaskRequest.class))).thenReturn(created);
 
         // With matching XSRF-TOKEN cookie and X-XSRF-TOKEN header -> 201 Created (twice, without token rotation)

@@ -1,6 +1,7 @@
 export type TaskStatus = "TODO" | "IN_PROGRESS" | "COMPLETED";
+export type TaskPriority = "LOW" | "MEDIUM" | "HIGH";
 
-export type TaskSortField = "createdAt" | "dueDate" | "updatedAt" | "title";
+export type TaskSortField = "createdAt" | "dueDate" | "updatedAt" | "title" | "priority";
 export type SortDirection = "asc" | "desc";
 
 export interface User {
@@ -32,6 +33,7 @@ export interface Task {
   title: string;
   description: string | null;
   status: TaskStatus;
+  priority: TaskPriority;
   dueDate: string | null;
   overdue: boolean;
   createdAt: string;
@@ -42,6 +44,7 @@ export interface TaskPayload {
   title: string;
   description?: string | null;
   status?: TaskStatus;
+  priority?: TaskPriority;
   dueDate?: string | null;
 }
 
@@ -65,6 +68,7 @@ export interface TaskStats {
 
 export interface TaskQueryParams {
   status?: TaskStatus | "";
+  priority?: TaskPriority | "";
   search?: string;
   page?: number;
   size?: number;

@@ -14,6 +14,7 @@ import { ApiError } from "@/lib/api-client";
 import type {
   SortDirection,
   Task,
+  TaskPriority,
   TaskSortField,
   TaskStatus,
 } from "@/types/api";
@@ -21,6 +22,7 @@ import type {
 export default function TasksPage() {
   const [searchInput, setSearchInput] = useState("");
   const [status, setStatus] = useState<TaskStatus | "">("");
+  const [priority, setPriority] = useState<TaskPriority | "">("");
   const [sortBy, setSortBy] = useState<TaskSortField>("createdAt");
   const [sortDir, setSortDir] = useState<SortDirection>("desc");
   const [page, setPage] = useState(0);
@@ -34,6 +36,7 @@ export default function TasksPage() {
 
   const tasksQuery = useTasks({
     status,
+    priority,
     search: debouncedSearch,
     page,
     size,
@@ -45,7 +48,7 @@ export default function TasksPage() {
   const tasks = tasksQuery.data?.content ?? [];
   const totalElements = tasksQuery.data?.totalElements ?? 0;
   const totalPages = tasksQuery.data?.totalPages ?? 1;
-  const hasActiveFilters = Boolean(searchInput.trim() || status);
+  const hasActiveFilters = Boolean(searchInput.trim() || status || priority);
 
   const errorMessage =
     tasksQuery.error instanceof ApiError ? tasksQuery.error.detail : undefined;
@@ -63,6 +66,7 @@ export default function TasksPage() {
   const handleClearFilters = () => {
     setSearchInput("");
     setStatus("");
+    setPriority("");
     setPage(0);
   };
 
@@ -99,6 +103,11 @@ export default function TasksPage() {
         status={status}
         onStatusChange={(nextStatus) => {
           setStatus(nextStatus);
+          setPage(0);
+        }}
+        priority={priority}
+        onPriorityChange={(nextPriority) => {
+          setPriority(nextPriority);
           setPage(0);
         }}
         sortBy={sortBy}

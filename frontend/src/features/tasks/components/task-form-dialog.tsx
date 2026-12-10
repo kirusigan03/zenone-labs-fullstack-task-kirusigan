@@ -24,7 +24,10 @@ import {
   taskFormSchema,
   type TaskFormValues,
 } from "@/features/tasks/schemas/task-schemas";
-import { TASK_STATUS_OPTIONS } from "@/features/tasks/utils/task-formatters";
+import {
+  TASK_PRIORITY_OPTIONS,
+  TASK_STATUS_OPTIONS,
+} from "@/features/tasks/utils/task-formatters";
 import { ApiError } from "@/lib/api-client";
 import type { Task } from "@/types/api";
 
@@ -57,6 +60,7 @@ function TaskFormBody({
       title: task?.title ?? "",
       description: task?.description ?? "",
       status: task?.status ?? "TODO",
+      priority: task?.priority ?? "MEDIUM",
       dueDate: task?.dueDate ?? "",
     },
   });
@@ -70,6 +74,7 @@ function TaskFormBody({
           ? values.description.trim()
           : null,
       status: values.status,
+      priority: values.priority,
       dueDate: values.dueDate && values.dueDate.length > 0 ? values.dueDate : null,
     };
 
@@ -90,6 +95,7 @@ function TaskFormBody({
               field === "title" ||
               field === "description" ||
               field === "status" ||
+              field === "priority" ||
               field === "dueDate"
             ) {
               setError(field, { message });
@@ -154,7 +160,7 @@ function TaskFormBody({
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="task-status">Status</Label>
             <select
@@ -163,6 +169,21 @@ function TaskFormBody({
               {...register("status")}
             >
               {TASK_STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="task-priority">Priority</Label>
+            <select
+              id="task-priority"
+              className="flex h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20"
+              {...register("priority")}
+            >
+              {TASK_PRIORITY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>

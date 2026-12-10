@@ -12,6 +12,7 @@ export const taskFormSchema = z.object({
     .optional()
     .or(z.literal("")),
   status: z.enum(["TODO", "IN_PROGRESS", "COMPLETED"]),
+  priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
   dueDate: z
     .string()
     .regex(/^$|^\d{4}-\d{2}-\d{2}$/, "Please choose a valid due date")

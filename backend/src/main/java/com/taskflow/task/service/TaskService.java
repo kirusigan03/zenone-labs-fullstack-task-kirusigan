@@ -6,11 +6,14 @@ import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
 import com.taskflow.task.dto.TaskStatsResponse;
 import com.taskflow.task.entity.Task;
+import com.taskflow.task.entity.TaskPriority;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.mapper.TaskMapper;
 import com.taskflow.task.repository.TaskRepository;
 import com.taskflow.user.entity.User;
 import com.taskflow.user.repository.UserRepository;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -30,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TaskService {
 
     private static final int MAX_PAGE_SIZE = 100;
-    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("createdAt", "dueDate", "updatedAt", "title");
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("createdAt", "dueDate", "updatedAt", "title", "priority");
 
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
@@ -52,12 +55,14 @@ public class TaskService {
                 .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found"));
 
         TaskStatus initialStatus = request.status() != null ? request.status() : TaskStatus.TODO;
+        TaskPriority initialPriority = request.priority() != null ? request.priority() : TaskPriority.MEDIUM;
         String normalizedDescription = request.description() != null ? request.description().trim() : null;
 
         Task task = new Task(
                 request.title().trim(),
                 normalizedDescription,
                 initialStatus,
+                initialPriority,
                 request.dueDate(),
                 owner
         );
@@ -70,6 +75,7 @@ public class TaskService {
     public TaskPageResponse getTasks(
             UUID userId,
             TaskStatus status,
+            TaskPriority priority,
             String search,
             int page,
             int size,
@@ -88,10 +94,19 @@ public class TaskService {
         }
 
         Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, resolvedSortBy));
+        boolean semanticPrioritySort = "priority".equals(resolvedSortBy);
+        Pageable pageable = semanticPrioritySort
+                ? PageRequest.of(page, size)
+                : PageRequest.of(page, size, Sort.by(direction, resolvedSortBy));
 
         String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim().toLowerCase();
-        Specification<Task> spec = buildTaskSpecification(userId, status, normalizedSearch);
+        Specification<Task> spec = buildTaskSpecification(
+                userId,
+                status,
+                priority,
+                normalizedSearch,
+                semanticPrioritySort ? direction : null
+        );
         Page<Task> taskPage = taskRepository.findAll(spec, pageable);
 
         List<TaskResponse> content = taskPage.getContent().stream()
@@ -124,6 +139,9 @@ public class TaskService {
         if (request.status() != null) {
             task.setStatus(request.status());
         }
+        if (request.priority() != null) {
+            task.setPriority(request.priority());
+        }
         task.setDueDate(request.dueDate());
 
         Task updatedTask = taskRepository.save(task);
@@ -147,7 +165,13 @@ public class TaskService {
         return new TaskStatsResponse(total, todo, inProgress, completed, overdue);
     }
 
-    private Specification<Task> buildTaskSpecification(UUID userId, TaskStatus status, String normalizedSearch) {
+    private Specification<Task> buildTaskSpecification(
+            UUID userId,
+            TaskStatus status,
+            TaskPriority priority,
+            String normalizedSearch,
+            Sort.Direction prioritySortDirection
+    ) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("user").get("id"), userId));
@@ -156,11 +180,29 @@ public class TaskService {
                 predicates.add(cb.equal(root.get("status"), status));
             }
 
+            if (priority != null) {
+                predicates.add(cb.equal(root.get("priority"), priority));
+            }
+
             if (normalizedSearch != null) {
                 String pattern = "%" + normalizedSearch + "%";
                 Predicate titleMatch = cb.like(cb.lower(root.get("title")), pattern);
                 Predicate descriptionMatch = cb.like(cb.lower(cb.coalesce(root.get("description"), "")), pattern);
                 predicates.add(cb.or(titleMatch, descriptionMatch));
+            }
+
+            if (prioritySortDirection != null
+                    && query.getResultType() != Long.class
+                    && query.getResultType() != long.class) {
+                Expression<Integer> priorityRank = cb.<Integer>selectCase()
+                        .when(cb.equal(root.get("priority"), TaskPriority.HIGH), 3)
+                        .when(cb.equal(root.get("priority"), TaskPriority.MEDIUM), 2)
+                        .when(cb.equal(root.get("priority"), TaskPriority.LOW), 1)
+                        .otherwise(0);
+                Order primaryOrder = prioritySortDirection == Sort.Direction.ASC
+                        ? cb.asc(priorityRank)
+                        : cb.desc(priorityRank);
+                query.orderBy(primaryOrder, cb.desc(root.get("createdAt")));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));

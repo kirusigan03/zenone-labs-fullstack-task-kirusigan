@@ -74,6 +74,7 @@ export function useTaskStatusUpdater() {
             title: task.title,
             description: task.description,
             status,
+            priority: task.priority,
             dueDate: task.dueDate,
           },
         });

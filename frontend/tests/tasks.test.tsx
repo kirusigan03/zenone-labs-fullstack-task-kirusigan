@@ -24,6 +24,7 @@ const sampleTask: Task = {
   title: "Prepare deployment",
   description: "Configure Vercel and Render env vars",
   status: "TODO",
+  priority: "HIGH",
   dueDate: "2026-12-11",
   overdue: true,
   createdAt: "2026-12-09T10:00:00Z",
@@ -87,6 +88,7 @@ describe("Task date formatting and TaskList states", () => {
     );
 
     expect(screen.getAllByText("Overdue").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("High").length).toBeGreaterThan(0);
 
     const statusSelects = screen.getAllByLabelText("Status for Prepare deployment");
     await user.selectOptions(statusSelects[0], "IN_PROGRESS");
@@ -115,6 +117,7 @@ describe("TaskFormDialog", () => {
     expect(createSpy).not.toHaveBeenCalled();
 
     await user.type(screen.getByLabelText("Title"), "Write frontend tests");
+    await user.selectOptions(screen.getByLabelText("Priority"), "HIGH");
     await user.click(screen.getByRole("button", { name: /create task/i }));
 
     await waitFor(() => {
@@ -122,6 +125,7 @@ describe("TaskFormDialog", () => {
         title: "Write frontend tests",
         description: null,
         status: "TODO",
+        priority: "HIGH",
         dueDate: null,
       });
       expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -184,10 +188,11 @@ describe("DeleteTaskDialog and TaskToolbar", () => {
     });
   });
 
-  it("triggers search, status filter, and clear filters callbacks", async () => {
+  it("triggers search, status filter, priority filter, and clear filters callbacks", async () => {
     const user = userEvent.setup();
     const onSearchChange = vi.fn();
     const onStatusChange = vi.fn();
+    const onPriorityChange = vi.fn();
     const onClearFilters = vi.fn();
 
     render(
@@ -196,6 +201,8 @@ describe("DeleteTaskDialog and TaskToolbar", () => {
         onSearchChange={onSearchChange}
         status="TODO"
         onStatusChange={onStatusChange}
+        priority="MEDIUM"
+        onPriorityChange={onPriorityChange}
         sortBy="createdAt"
         onSortByChange={vi.fn()}
         sortDir="desc"
@@ -209,6 +216,9 @@ describe("DeleteTaskDialog and TaskToolbar", () => {
     expect(screen.getByText("3 tasks found")).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText("Filter by status"), "COMPLETED");
     expect(onStatusChange).toHaveBeenCalledWith("COMPLETED");
+
+    await user.selectOptions(screen.getByLabelText("Filter by priority"), "HIGH");
+    expect(onPriorityChange).toHaveBeenCalledWith("HIGH");
 
     await user.click(screen.getByRole("button", { name: /clear filters/i }));
     expect(onClearFilters).toHaveBeenCalledTimes(1);

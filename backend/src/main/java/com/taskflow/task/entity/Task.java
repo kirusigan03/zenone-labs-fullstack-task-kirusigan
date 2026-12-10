@@ -36,6 +36,10 @@ public class Task {
     @Column(nullable = false, length = 20)
     private TaskStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private TaskPriority priority = TaskPriority.MEDIUM;
+
     @Column(name = "due_date")
     private LocalDate dueDate;
 
@@ -53,15 +57,30 @@ public class Task {
     }
 
     public Task(String title, String description, TaskStatus status, LocalDate dueDate, User user) {
+        this(title, description, status, TaskPriority.MEDIUM, dueDate, user);
+    }
+
+    public Task(
+            String title,
+            String description,
+            TaskStatus status,
+            TaskPriority priority,
+            LocalDate dueDate,
+            User user
+    ) {
         this.title = title;
         this.description = description;
         this.status = status != null ? status : TaskStatus.TODO;
+        this.priority = priority != null ? priority : TaskPriority.MEDIUM;
         this.dueDate = dueDate;
         this.user = user;
     }
 
     @PrePersist
     protected void onCreate() {
+        if (this.priority == null) {
+            this.priority = TaskPriority.MEDIUM;
+        }
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
@@ -98,6 +117,14 @@ public class Task {
 
     public void setStatus(TaskStatus status) {
         this.status = status;
+    }
+
+    public TaskPriority getPriority() {
+        return priority;
+    }
+
+    public void setPriority(TaskPriority priority) {
+        this.priority = priority;
     }
 
     public LocalDate getDueDate() {

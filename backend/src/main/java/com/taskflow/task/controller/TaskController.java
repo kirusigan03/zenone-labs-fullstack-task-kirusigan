@@ -4,6 +4,7 @@ import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
 import com.taskflow.task.dto.TaskStatsResponse;
+import com.taskflow.task.entity.TaskPriority;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.service.TaskService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,13 +41,17 @@ public class TaskController {
     public ResponseEntity<TaskPageResponse> getTasks(
             @AuthenticationPrincipal UUID userId,
             @Parameter(description = "Filter by task status") @RequestParam(required = false) TaskStatus status,
+            @Parameter(description = "Filter by task priority") @RequestParam(required = false) TaskPriority priority,
             @Parameter(description = "Search in title or description") @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
+            @Parameter(description = "Sort field: createdAt, dueDate, updatedAt, title, or priority")
             @RequestParam(defaultValue = "createdAt") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        return ResponseEntity.ok(taskService.getTasks(userId, status, search, page, size, sortBy, sortDir));
+        return ResponseEntity.ok(
+                taskService.getTasks(userId, status, priority, search, page, size, sortBy, sortDir)
+        );
     }
 
     @GetMapping("/stats")

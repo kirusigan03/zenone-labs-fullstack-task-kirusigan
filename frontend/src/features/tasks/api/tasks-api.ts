@@ -11,6 +11,7 @@ export const tasksApi = {
   getTasks(params: TaskQueryParams = {}): Promise<TaskPageResponse> {
     const searchParams = new URLSearchParams();
     if (params.status) searchParams.set("status", params.status);
+    if (params.priority) searchParams.set("priority", params.priority);
     if (params.search && params.search.trim().length > 0) {
       searchParams.set("search", params.search.trim());
     }

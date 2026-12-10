@@ -18,6 +18,7 @@ import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
 import com.taskflow.task.dto.TaskResponse;
 import com.taskflow.task.dto.TaskStatsResponse;
+import com.taskflow.task.entity.TaskPriority;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.service.TaskService;
 import java.time.Instant;
@@ -73,6 +74,7 @@ class TaskControllerTest {
                 "Prepare API docs",
                 "Add Swagger annotations",
                 TaskStatus.TODO,
+                TaskPriority.HIGH,
                 LocalDate.of(2026, 12, 11),
                 false,
                 Instant.now(),
@@ -86,6 +88,7 @@ class TaskControllerTest {
                   "title": "Prepare API docs",
                   "description": "Add Swagger annotations",
                   "status": "TODO",
+                  "priority": "HIGH",
                   "dueDate": "2026-12-11"
                 }
                 """;
@@ -96,7 +99,24 @@ class TaskControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(taskId.toString()))
                 .andExpect(jsonPath("$.title").value("Prepare API docs"))
-                .andExpect(jsonPath("$.status").value("TODO"));
+                .andExpect(jsonPath("$.status").value("TODO"))
+                .andExpect(jsonPath("$.priority").value("HIGH"));
+    }
+
+    @Test
+    void createTask_returnsBadRequestForInvalidPriority() throws Exception {
+        String body = """
+                {
+                  "title": "Bad priority task",
+                  "priority": "URGENT"
+                }
+                """;
+
+        mockMvc.perform(post("/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Malformed Request"));
     }
 
     @Test
@@ -124,6 +144,7 @@ class TaskControllerTest {
                 "Deploy backend",
                 "Check env vars",
                 TaskStatus.IN_PROGRESS,
+                TaskPriority.HIGH,
                 LocalDate.of(2026, 12, 12),
                 false,
                 Instant.now(),
@@ -131,15 +152,28 @@ class TaskControllerTest {
         );
         TaskPageResponse page = new TaskPageResponse(List.of(item), 0, 20, 1, 1, true, true);
 
-        when(taskService.getTasks(eq(userId), eq(TaskStatus.IN_PROGRESS), eq("Deploy"), eq(0), eq(20), eq("createdAt"), eq("desc")))
+        when(taskService.getTasks(
+                eq(userId), eq(TaskStatus.IN_PROGRESS), eq(TaskPriority.HIGH), eq("Deploy"),
+                eq(0), eq(20), eq("priority"), eq("desc")))
                 .thenReturn(page);
 
         mockMvc.perform(get("/tasks")
                         .param("status", "IN_PROGRESS")
-                        .param("search", "Deploy"))
+                        .param("priority", "HIGH")
+                        .param("search", "Deploy")
+                        .param("sortBy", "priority"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(taskId.toString()))
+                .andExpect(jsonPath("$.content[0].priority").value("HIGH"))
                 .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void getTasks_returnsBadRequestForInvalidPriorityFilter() throws Exception {
+        mockMvc.perform(get("/tasks")
+                        .param("priority", "INVALID"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Invalid Parameter"));
     }
 
     @Test
@@ -167,6 +201,7 @@ class TaskControllerTest {
                 "Updated title",
                 "Updated description",
                 TaskStatus.COMPLETED,
+                TaskPriority.LOW,
                 LocalDate.of(2026, 12, 12),
                 false,
                 Instant.now(),
@@ -180,6 +215,7 @@ class TaskControllerTest {
                   "title": "Updated title",
                   "description": "Updated description",
                   "status": "COMPLETED",
+                  "priority": "LOW",
                   "dueDate": "2026-12-12"
                 }
                 """;
@@ -189,7 +225,8 @@ class TaskControllerTest {
                         .content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Updated title"))
-                .andExpect(jsonPath("$.status").value("COMPLETED"));
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.priority").value("LOW"));
     }
 
     @Test

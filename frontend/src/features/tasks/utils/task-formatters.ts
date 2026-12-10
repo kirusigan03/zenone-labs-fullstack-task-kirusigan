@@ -1,4 +1,4 @@
-import type { TaskStatus } from "@/types/api";
+import type { TaskPriority, TaskStatus } from "@/types/api";
 
 export const TASK_STATUS_OPTIONS: ReadonlyArray<{
   value: TaskStatus;
@@ -7,6 +7,15 @@ export const TASK_STATUS_OPTIONS: ReadonlyArray<{
   { value: "TODO", label: "To Do" },
   { value: "IN_PROGRESS", label: "In Progress" },
   { value: "COMPLETED", label: "Completed" },
+];
+
+export const TASK_PRIORITY_OPTIONS: ReadonlyArray<{
+  value: TaskPriority;
+  label: string;
+}> = [
+  { value: "HIGH", label: "High" },
+  { value: "MEDIUM", label: "Medium" },
+  { value: "LOW", label: "Low" },
 ];
 
 export function getStatusLabel(status: TaskStatus): string {
@@ -30,6 +39,30 @@ export function getStatusBadgeVariant(
       return "amber";
     case "COMPLETED":
       return "green";
+  }
+}
+
+export function getPriorityLabel(priority: TaskPriority): string {
+  switch (priority) {
+    case "HIGH":
+      return "High";
+    case "MEDIUM":
+      return "Medium";
+    case "LOW":
+      return "Low";
+  }
+}
+
+export function getPriorityBadgeVariant(
+  priority: TaskPriority
+): "red" | "amber" | "neutral" {
+  switch (priority) {
+    case "HIGH":
+      return "red";
+    case "MEDIUM":
+      return "amber";
+    case "LOW":
+      return "neutral";
   }
 }
 
