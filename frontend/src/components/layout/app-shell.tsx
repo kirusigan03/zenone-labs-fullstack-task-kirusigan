@@ -10,26 +10,23 @@ import {
   ListTodo,
   LogOut,
   Menu,
+  Plus,
+  Settings,
   X,
 } from "lucide-react";
 import { TaskFlowLogo } from "@/components/shared/taskflow-logo";
 import { Button } from "@/components/ui/button";
+import { TaskFormDialog } from "@/features/tasks/components/task-form-dialog";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/tasks", label: "All Tasks", icon: ListTodo },
   { href: "/board", label: "Board", icon: Kanban },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "U";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
 
 interface SidebarProfileFooterProps {
   user: { name: string; email: string } | null | undefined;
@@ -89,6 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, logout, isLoggingOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [newTaskOpen, setNewTaskOpen] = useState(false);
 
   const initials = user ? getInitials(user.name) : "U";
 
@@ -120,6 +118,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav aria-label="Main navigation" className="flex-1 overflow-y-auto space-y-1 p-4">
+          <Button
+            className="mb-3 w-full justify-center"
+            onClick={() => setNewTaskOpen(true)}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>New Task</span>
+          </Button>
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
@@ -178,6 +183,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="border-t border-[#E2E8F0] bg-white"
             >
               <nav aria-label="Mobile navigation" className="p-4 space-y-1">
+                <Button
+                  className="mb-3 w-full justify-center"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setNewTaskOpen(true);
+                  }}
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>New Task</span>
+                </Button>
                 {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
                   const active = pathname === href || pathname.startsWith(`${href}/`);
                   return (
@@ -217,6 +232,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
       </div>
+
+      <TaskFormDialog
+        open={newTaskOpen}
+        onOpenChange={setNewTaskOpen}
+        task={null}
+      />
     </div>
   );
 }

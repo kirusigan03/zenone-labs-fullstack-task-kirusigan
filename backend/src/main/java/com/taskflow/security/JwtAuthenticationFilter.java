@@ -1,5 +1,7 @@
 package com.taskflow.security;
 
+import com.taskflow.user.entity.User;
+import com.taskflow.user.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -20,10 +22,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final CookieProperties cookieProperties;
+    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService, CookieProperties cookieProperties) {
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            CookieProperties cookieProperties,
+            UserRepository userRepository
+    ) {
         this.jwtService = jwtService;
         this.cookieProperties = cookieProperties;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -37,10 +45,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (token != null && jwtService.isTokenValid(token)
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             UUID userId = jwtService.extractUserId(token);
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(userId, null, Collections.emptyList());
-            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+            int tokenVersion = jwtService.extractTokenVersion(token);
+            User user = userRepository.findById(userId).orElse(null);
+
+            if (user != null && user.getTokenVersion() == tokenVersion) {
+                UsernamePasswordAuthenticationToken authentication =
+                        new UsernamePasswordAuthenticationToken(userId, null, Collections.emptyList());
+                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+            }
         }
 
         filterChain.doFilter(request, response);

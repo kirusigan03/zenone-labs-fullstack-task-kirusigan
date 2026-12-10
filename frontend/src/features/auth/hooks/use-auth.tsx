@@ -17,6 +17,8 @@ interface AuthContextValue {
   login: (payload: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
+  updateSessionUser: (user: User) => void;
+  clearSessionAfterPasswordChange: () => void;
   isLoggingOut: boolean;
 }
 
@@ -92,6 +94,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await logoutMutation.mutateAsync();
   }, [logoutMutation]);
 
+  const updateSessionUser = useCallback(
+    (nextUser: User) => {
+      queryClient.setQueryData(AUTH_QUERY_KEY, nextUser);
+    },
+    [queryClient]
+  );
+
+  const clearSessionAfterPasswordChange = useCallback(() => {
+    queryClient.clear();
+    router.replace("/login");
+  }, [queryClient, router]);
+
   const user = sessionQuery.data ?? null;
 
   return (
@@ -103,6 +117,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         register,
         logout,
+        updateSessionUser,
+        clearSessionAfterPasswordChange,
         isLoggingOut: logoutMutation.isPending,
       }}
     >

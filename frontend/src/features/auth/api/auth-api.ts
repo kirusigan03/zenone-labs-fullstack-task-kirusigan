@@ -1,8 +1,10 @@
 import { apiRequest } from "@/lib/api-client";
 import type {
   AuthResponse,
+  ChangePasswordPayload,
   LoginPayload,
   RegisterPayload,
+  UpdateProfilePayload,
   User,
 } from "@/types/api";
 
@@ -33,6 +35,21 @@ export const authApi = {
   getCurrentUser(): Promise<User> {
     return apiRequest<User>("/auth/me", {
       method: "GET",
+      skipUnauthorizedRedirect: true,
+    });
+  },
+
+  updateProfile(payload: UpdateProfilePayload): Promise<User> {
+    return apiRequest<User>("/users/me", {
+      method: "PATCH",
+      body: payload,
+    });
+  },
+
+  changePassword(payload: ChangePasswordPayload): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>("/users/me/password", {
+      method: "PUT",
+      body: payload,
       skipUnauthorizedRedirect: true,
     });
   },

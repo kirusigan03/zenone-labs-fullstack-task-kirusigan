@@ -4,12 +4,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.taskflow.auth.controller.AuthController;
+import com.taskflow.auth.dto.UserResponse;
 import com.taskflow.auth.service.AuthService;
 import com.taskflow.common.controller.HealthController;
 import com.taskflow.common.exception.GlobalExceptionHandler;
@@ -20,10 +23,14 @@ import com.taskflow.task.dto.TaskResponse;
 import com.taskflow.task.entity.TaskPriority;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.service.TaskService;
+import com.taskflow.user.controller.UserController;
+import com.taskflow.user.entity.User;
 import com.taskflow.user.repository.UserRepository;
+import com.taskflow.user.service.UserService;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +43,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-@WebMvcTest(controllers = {TaskController.class, AuthController.class, HealthController.class})
+@WebMvcTest(controllers = {TaskController.class, AuthController.class, UserController.class, HealthController.class})
 @Import({
         SecurityConfig.class,
         JwtService.class,
@@ -69,6 +76,9 @@ class SecurityFilterChainTest {
     private AuthService authService;
 
     @MockitoBean
+    private UserService userService;
+
+    @MockitoBean
     private UserRepository userRepository;
 
     @Test
@@ -96,8 +106,10 @@ class SecurityFilterChainTest {
     @Test
     void tasksEndpoint_allowsBearerTokenAuthentication() throws Exception {
         UUID userId = UUID.randomUUID();
-        String token = jwtService.generateToken(userId, "user@example.com");
+        User user = new User("Bearer User", "user@example.com", "hashed");
+        String token = jwtService.generateToken(userId, "user@example.com", user.getTokenVersion());
 
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(taskService.getTasks(
                 eq(userId), any(), any(), any(), any(), any(), eq(0), eq(20), eq("createdAt"), eq("desc")))
                 .thenReturn(new TaskPageResponse(List.of(), 0, 20, 0, 0, true, true));
@@ -108,9 +120,25 @@ class SecurityFilterChainTest {
     }
 
     @Test
+    void tasksEndpoint_rejectsTokenWithStaleTokenVersion() throws Exception {
+        UUID userId = UUID.randomUUID();
+        User user = new User("Rotated User", "rotated@example.com", "hashed");
+        String oldToken = jwtService.generateToken(userId, "rotated@example.com", 0);
+        user.incrementTokenVersion();
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        mockMvc.perform(get("/tasks")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + oldToken))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void cookieMutation_requiresValidCsrfToken() throws Exception {
         UUID userId = UUID.randomUUID();
-        String token = jwtService.generateToken(userId, "user@example.com");
+        User user = new User("Cookie User", "user@example.com", "hashed");
+        String token = jwtService.generateToken(userId, "user@example.com", user.getTokenVersion());
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         Cookie authCookie = new Cookie("taskflow_token", token);
 
         String body = """
@@ -152,6 +180,25 @@ class SecurityFilterChainTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated());
+
+        // Password change also requires CSRF when cookie authenticated
+        mockMvc.perform(put("/users/me/password")
+                        .cookie(authCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"OldPass123!\",\"newPassword\":\"NewPass123!\",\"confirmNewPassword\":\"NewPass123!\"}"))
+                .andExpect(status().isForbidden());
+
+        // PATCH /users/me allowed through CORS with valid Origin + CSRF + cookie
+        when(userService.updateProfile(eq(userId), any()))
+                .thenReturn(new UserResponse(userId, "CORS User", "user@example.com", Instant.now()));
+        mockMvc.perform(patch("/users/me")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:3000")
+                        .cookie(authCookie, xsrfCookie)
+                        .header("X-XSRF-TOKEN", xsrfCookie.getValue())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"CORS User\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("CORS User"));
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.taskflow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.taskflow.auth.dto.UserResponse;
 import com.taskflow.common.exception.ResourceNotFoundException;
 import com.taskflow.task.dto.TaskPageResponse;
 import com.taskflow.task.dto.TaskRequest;
@@ -11,14 +12,19 @@ import com.taskflow.task.dto.TaskStatsResponse;
 import com.taskflow.task.entity.TaskPriority;
 import com.taskflow.task.entity.TaskStatus;
 import com.taskflow.task.service.TaskService;
+import com.taskflow.user.dto.ChangePasswordRequest;
+import com.taskflow.user.dto.UpdateProfileRequest;
 import com.taskflow.user.entity.User;
 import com.taskflow.user.repository.UserRepository;
+import com.taskflow.user.service.UserService;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest
@@ -31,6 +37,12 @@ class TaskflowBackendApplicationTests {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Test
     void contextLoads() {
@@ -106,6 +118,20 @@ class TaskflowBackendApplicationTests {
 
             TaskStatsResponse otherStats = taskService.getTaskStats(otherUser.getId());
             assertEquals(0L, otherStats.total());
+
+            // Profile update & password change increment token_version on Neon DB
+            UserResponse updatedProfile = userService.updateProfile(owner.getId(), new UpdateProfileRequest("Updated Neon Owner"));
+            assertEquals("Updated Neon Owner", updatedProfile.name());
+
+            owner.setPasswordHash(passwordEncoder.encode("InitialPass123!"));
+            userRepository.save(owner);
+            userService.changePassword(
+                    owner.getId(),
+                    new ChangePasswordRequest("InitialPass123!", "RotatedPass123!", "RotatedPass123!"),
+                    new MockHttpServletResponse()
+            );
+            User reloaded = userRepository.findById(owner.getId()).orElseThrow();
+            assertEquals(1, reloaded.getTokenVersion());
         } finally {
             userRepository.deleteById(owner.getId());
             userRepository.deleteById(otherUser.getId());

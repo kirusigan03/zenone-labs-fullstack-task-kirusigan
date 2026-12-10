@@ -63,7 +63,8 @@ public class AuthService {
         );
         User savedUser = userRepository.save(user);
 
-        String token = jwtService.generateToken(savedUser.getId(), savedUser.getEmail());
+        String token = jwtService.generateToken(
+                savedUser.getId(), savedUser.getEmail(), savedUser.getTokenVersion());
         setAuthCookie(response, token, Duration.ofMillis(jwtProperties.expirationMs()));
 
         return new AuthResponse(toUserResponse(savedUser), "Registration successful");
@@ -79,7 +80,7 @@ public class AuthService {
             throw new InvalidCredentialsException("Invalid email or password");
         }
 
-        String token = jwtService.generateToken(user.getId(), user.getEmail());
+        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
         setAuthCookie(response, token, Duration.ofMillis(jwtProperties.expirationMs()));
 
         return new AuthResponse(toUserResponse(user), "Login successful");

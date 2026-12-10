@@ -28,6 +28,16 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface UpdateProfilePayload {
+  name: string;
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+  confirmNewPassword: string;
+}
+
 export interface Task {
   id: string;
   title: string;

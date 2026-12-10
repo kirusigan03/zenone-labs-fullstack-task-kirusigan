@@ -40,8 +40,12 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
-        if (!HttpMethod.POST.matches(request.getMethod())
-                || !PROTECTED_AUTH_PATHS.contains(request.getRequestURI())) {
+        boolean isAuthPost = HttpMethod.POST.matches(request.getMethod())
+                && PROTECTED_AUTH_PATHS.contains(request.getRequestURI());
+        boolean isPasswordPut = HttpMethod.PUT.matches(request.getMethod())
+                && "/users/me/password".equals(request.getRequestURI());
+
+        if (!isAuthPost && !isPasswordPut) {
             filterChain.doFilter(request, response);
             return;
         }

@@ -22,12 +22,17 @@ public class JwtService {
     }
 
     public String generateToken(UUID userId, String email) {
+        return generateToken(userId, email, 0);
+    }
+
+    public String generateToken(UUID userId, String email, int tokenVersion) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + jwtProperties.expirationMs());
 
         return Jwts.builder()
                 .subject(userId.toString())
                 .claim("email", email)
+                .claim("tv", tokenVersion)
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(signingKey)
@@ -37,6 +42,15 @@ public class JwtService {
     public UUID extractUserId(String token) {
         Claims claims = parseClaims(token);
         return UUID.fromString(claims.getSubject());
+    }
+
+    public int extractTokenVersion(String token) {
+        Claims claims = parseClaims(token);
+        Object rawVersion = claims.get("tv");
+        if (rawVersion instanceof Number number) {
+            return number.intValue();
+        }
+        return 0;
     }
 
     public boolean isTokenValid(String token) {
