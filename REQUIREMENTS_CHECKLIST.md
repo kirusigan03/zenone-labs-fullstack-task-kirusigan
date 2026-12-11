@@ -37,4 +37,4 @@
 ## Remaining Blockers / External Prerequisites
 - [x] **Isolated Neon Integration-Testing Branch (`backend/.env` local testing)**: Verified on dedicated child branch `ep-fragrant-lake-biitwqnf` (`55/55` backend tests passing, `0` skipped).
 - [ ] **GitHub Actions `TEST_*` Repository Secrets**: Manually add `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` for the isolated integration-testing Neon branch (`ep-fragrant-lake-biitwqnf`) in GitHub repository Settings -> Secrets and variables -> Actions.
-- [ ] **Phase 4 Production Deployment (Pending Final Manual Approval)**: Deploy to Vercel + Render + production Neon branch and populate live URLs & demo credentials in `README.md`.
+- [ ] **Phase 4 Production Deployment (In Progress — ACR Complete)**: Backend Docker image (`taskflow-backend:1.0.0`, `11d0bb3`) pushed and verified in `taskflowkirusiganacr`; Azure backend hosting, Netlify frontend hosting, and `README.md` live URLs await next-step approval.

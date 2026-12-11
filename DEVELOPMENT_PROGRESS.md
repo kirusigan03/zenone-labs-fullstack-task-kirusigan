@@ -1,11 +1,11 @@
 # Development Progress — TaskFlow
 
 ## Current Status
-- **Phase**: Feature Enhancements, Kanban Drag-and-Drop & Pre-Deployment Verification Complete (**55/55 Backend Tests on Isolated Neon Branch, 26/26 Frontend Vitest Tests, Next.js Production Build & Playwright E2E Verified**)
+- **Phase**: Feature Enhancements Verified & Production Backend Image Pushed to Azure Container Registry (**55/55 Backend Tests, 26/26 Frontend Vitest Tests, ACR `taskflow-backend:1.0.0` / `11d0bb3` Verified**)
 - **Repository**: `https://github.com/kirusigan03/zenone-labs-fullstack-task-kirusigan.git` (`main` pushed)
-- **Latest Commits**: `#69` (`7ca158d`), `#70` (`84afa60`), `#71` (`a064167`) + `#72` documentation update
+- **Latest Commits**: `#72` (`0d53e73`), `#73` (`11d0bb3`) + `#74` ACR deployment documentation update
 - **Coding Deadline Compliance**: Completed December 9–10, 2026 (ahead of December 11, 11:59 PM SLT)
-- **Production Deployment**: Brought forward to December 10, 2026, awaiting final manual approval after local inspection
+- **Production Deployment**: Initiated December 11, 2026 (`PROJECT_RULES.md` Rule 10 override); ACR image published cleanly (`Azure Container Apps` + `Netlify` + `Neon` production branch pending next step approval)
 
 ## Verification Results
 - **Environment Separation (Neon PostgreSQL)**:
@@ -21,6 +21,9 @@
 - **Hydration & Kanban Drag-and-Drop Audit**:
   - Verified SSR vs hydrated DOM across `/login`, `/register`, `/dashboard`, `/tasks`, `/board`, `/calendar`, and `/settings` in clean extension-free Chromium (`0` hydration warnings; SSR HTML omits `data-qb-installed` and `suppresshydrationwarning`, confirming those `<html>` attributes originate from the QuillBot browser extension).
   - Upgraded `/board` drag-and-drop (`#69`–`#70`): deterministic `DndContext` `id`, `MouseSensor` + `TouchSensor` + column-snapping `KeyboardSensor`, `pointerWithin` collision detection, full card body + grip handle dragging, non-overlapping `DragOverlay`, active `grabbing` cursor, destination drop-zone highlighting, and same-column no-op protection.
+- **Azure Container Registry (`taskflowkirusiganacr` in `taskflow-rg`, East Asia)**:
+  - Verified existing `Azure for Students` subscription, `taskflow-rg`, and `taskflowkirusiganacr` (`adminUserEnabled: false`).
+  - Built multi-stage non-root image from `backend/Dockerfile` (`0` `.env`/secret files embedded) and pushed `taskflowkirusiganacr-a4gdbrhvf7fpc2gn.azurecr.io/taskflow-backend:1.0.0` and `:11d0bb3` (index digest `sha256:1d59cc797527f5983c9dc261da0dfaf60b40fc38917edb80efa8e5043ad6497e`, `linux/amd64` manifest `sha256:6fb05cef8a45100a8dbdb7e5e4e7d9973f6480c1f67ad4d7aff8788cd555be24`, compressed size `138,466,227` bytes).
 - **Frontend Checks (`frontend/`)**:
   - `npm run typecheck`: `0` errors.
   - `npm run lint`: `0` errors, `0` warnings.
@@ -29,7 +32,7 @@
 
 ## Remaining Action Items (Manual / Scheduled)
 1. **GitHub Actions `TEST_*` Secrets**: Manually add `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` (for `ep-fragrant-lake-biitwqnf`) in GitHub repository **Settings -> Secrets and variables -> Actions** so remote `Backend CI` pushes also execute `TaskflowBackendApplicationTests`.
-2. **Production Deployment (Pending User Approval)**: Provision/connect production Neon branch, deploy Spring Boot backend to Render and Next.js frontend to Vercel, and update `README.md` with live URLs and demo credentials.
+2. **Azure Backend & Netlify Frontend Hosting (Awaiting Approval)**: Deploy ACR image (`taskflow-backend:11d0bb3`) to Azure Container Apps wired to the production Neon branch, deploy `frontend/` to Netlify (`BACKEND_URL`), and update `README.md` with live URLs and demo credentials.
 
 ## Recent Commits
 - `fd5e244` `#61, refine sidebar profile layout and sign out button`
@@ -43,3 +46,5 @@
 - `7ca158d` `#69, fix Kanban drag and drop with persistent status synchronization`
 - `84afa60` `#70, prevent duplicate status updates and refine overlay accessibility`
 - `a064167` `#71, add Kanban drag and drop regression tests`
+- `0d53e73` `#72, update verification documentation with hydration and Kanban findings`
+- `11d0bb3` `#73, record approved deployment schedule and Azure target`
