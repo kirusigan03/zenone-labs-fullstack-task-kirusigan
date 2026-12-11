@@ -10,8 +10,9 @@
 8. **Prioritization**: Mandatory features before optional features.
 9. **Git Workflow**: Individual Git commits after every completed feature using `#<task-number>, <short description>`. No fake, empty, or backdated commits. Never commit secrets.
 10. **Schedule**:
-    - Coding deadline: December 11, 2026, 11:59 PM (Sri Lanka time).
-    - Deployment starts: Deferred until approved enhancement features (below) are implemented, verified, and manually approved by the user.
+    - Coding deadline: December 11, 2026, 11:59 PM (Sri Lanka time) — completed December 10, 2026.
+    - Deployment starts: User-approved override on December 11, 2026 (replacing the earlier December 12 start date) following local inspection and verification.
+    - Approved production targets: **Netlify** (frontend), **Azure** via Azure Container Registry `taskflowkirusiganacr` in `taskflow-rg` (backend), and **Neon PostgreSQL** production branch (overriding the earlier Vercel + Render placeholder notes).
 11. **Integrity**: No fabricated progress or test results.
 12. **Conflict Protection**: Before implementing any instruction that contradicts these rules or the assessment PDF, raise a `PROJECT DECISION CONFLICT` reminder and wait for explicit confirmation.
 13. **Approved Feature Scope Enhancement (Post-#61)**:
