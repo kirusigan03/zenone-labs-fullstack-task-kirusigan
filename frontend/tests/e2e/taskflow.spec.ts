@@ -42,7 +42,10 @@ test.describe("TaskFlow full-stack integration", () => {
       const txt = msg.text();
       if (/hydrat|mismatch|did not match/i.test(txt)) {
         hydrationWarnings.push(txt);
-      } else if (msg.type() === "error" && !txt.includes("401 (Unauthorized)")) {
+      } else if (
+        msg.type() === "error" &&
+        !/the server responded with a status of 401\b/.test(txt)
+      ) {
         unexpectedErrors.push(txt);
       }
     });
