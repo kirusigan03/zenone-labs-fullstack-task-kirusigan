@@ -1,11 +1,11 @@
 # Development Progress — TaskFlow
 
 ## Current Status
-- **Phase**: Feature Enhancements Verified & Production Backend Image Pushed to Azure Container Registry (**55/55 Backend Tests, 26/26 Frontend Vitest Tests, ACR `taskflow-backend:1.0.0` / `11d0bb3` Verified**)
+- **Phase**: Backend Production Live on Azure Kubernetes Service (AKS) (**HTTPS Verified at `https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com`; Netlify Frontend Awaiting Approval**)
 - **Repository**: `https://github.com/kirusigan03/zenone-labs-fullstack-task-kirusigan.git` (`main` pushed)
-- **Latest Commits**: `#72` (`0d53e73`), `#73` (`11d0bb3`) + `#74` ACR deployment documentation update
+- **Latest Commits**: `#74` (`4bbaf9d`), `#75` (`90e3001`), `#76` (`470f527`), `#77` (`1d704f3`) + `#78` documentation update
 - **Coding Deadline Compliance**: Completed December 9–10, 2026 (ahead of December 11, 11:59 PM SLT)
-- **Production Deployment**: Initiated December 11, 2026 (`PROJECT_RULES.md` Rule 10 override); ACR image published cleanly (`Azure Container Apps` + `Netlify` + `Neon` production branch pending next step approval)
+- **Production Deployment**: Initiated December 11–12, 2026 (`PROJECT_RULES.md` Rule 10 override); AKS backend deployed and verified (`Netlify` frontend pending approval)
 
 ## Verification Results
 - **Environment Separation (Neon PostgreSQL)**:
@@ -24,6 +24,12 @@
 - **Azure Container Registry (`taskflowkirusiganacr` in `taskflow-rg`, East Asia)**:
   - Verified existing `Azure for Students` subscription, `taskflow-rg`, and `taskflowkirusiganacr` (`adminUserEnabled: false`).
   - Built multi-stage non-root image from `backend/Dockerfile` (`0` `.env`/secret files embedded) and pushed `taskflowkirusiganacr-a4gdbrhvf7fpc2gn.azurecr.io/taskflow-backend:1.0.0` and `:11d0bb3` (index digest `sha256:1d59cc797527f5983c9dc261da0dfaf60b40fc38917edb80efa8e5043ad6497e`, `linux/amd64` manifest `sha256:6fb05cef8a45100a8dbdb7e5e4e7d9973f6480c1f67ad4d7aff8788cd555be24`, compressed size `138,466,227` bytes).
+- **Azure Kubernetes Service (`taskflow-aks` in `taskflow-rg`, East Asia)**:
+  - Provisioned `taskflow-aks` (`Free` tier, Kubernetes `1.36.6`, `1 × Standard_D2as_v4` Linux node with `32 GiB` Ephemeral OS disk, Managed Identity `AcrPull`, Azure `Standard` Load Balancer).
+  - Installed Traefik v3.8.1 (`20.239.118.155`, FQDN `taskflow-kirusigan-api.eastasia.cloudapp.azure.com`) and `cert-manager` v1.17.1 (`letsencrypt-prod`, `Ready: True`).
+  - Verified production Neon branch (`ep-wispy-heart-bihzet6t` / `-pooler`, `PostgreSQL 18.7`, `backend/.env.prod` gitignored): aligned empty schema-only `flyway_schema_history` (`V1`–`V3`) non-destructively and verified `Successfully validated 3 migrations` (`ddl-auto: validate`).
+  - Verified `2/2` running backend pods (`uid=100` non-root, HPA `cpu: 18%/75%`, node usage `16%` CPU / `32%` memory), zero-downtime `kubectl rollout restart`, and live HTTPS smoke checks (`/health` `200`, `/swagger-ui/index.html` `200`, `401` unauthenticated, `HttpOnly; Secure; SameSite=Lax` cookies, `403` missing CSRF, Task CRUD + Priority + Calendar + Dashboard stats + Kanban update, `404` cross-user isolation, `PATCH /users/me`, `PUT /users/me/password` token invalidation `401`, and disposable test cleanup back to `users=0`, `tasks=0`).
+  - Configured Azure Entra ID federated OIDC app (`taskflow-github-aks-cd`) with least-privilege `AcrPush` + `AKS Cluster User Role` and `.github/workflows/backend-deploy-aks.yml`.
 - **Frontend Checks (`frontend/`)**:
   - `npm run typecheck`: `0` errors.
   - `npm run lint`: `0` errors, `0` warnings.
@@ -31,8 +37,8 @@
   - `npm run build`: `next build` (all 11 static/dynamic routes `/login`, `/register`, `/dashboard`, `/tasks`, `/board`, `/calendar`, `/settings`, and `/api/[...path]` proxy) succeeded.
 
 ## Remaining Action Items (Manual / Scheduled)
-1. **GitHub Actions `TEST_*` Secrets**: Manually add `TEST_DATASOURCE_URL`, `TEST_DATASOURCE_USERNAME`, `TEST_DATASOURCE_PASSWORD`, `TEST_FLYWAY_URL`, `TEST_FLYWAY_USER`, and `TEST_FLYWAY_PASSWORD` (for `ep-fragrant-lake-biitwqnf`) in GitHub repository **Settings -> Secrets and variables -> Actions** so remote `Backend CI` pushes also execute `TaskflowBackendApplicationTests`.
-2. **Azure Backend & Netlify Frontend Hosting (Awaiting Approval)**: Deploy ACR image (`taskflow-backend:11d0bb3`) to Azure Container Apps wired to the production Neon branch, deploy `frontend/` to Netlify (`BACKEND_URL`), and update `README.md` with live URLs and demo credentials.
+1. **GitHub Actions Repository Secrets**: Configure the six `TEST_*` secrets for remote isolated `Backend CI` testing, plus the three OIDC IDs (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) and variable `AZURE_AKS_CD_ENABLED=true` for automated AKS deploys.
+2. **Netlify Frontend Deployment (Awaiting Approval)**: Deploy `frontend/` to Netlify wired to `BACKEND_URL=https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com`, add the live Netlify domain to `APP_CORS_ALLOWED_ORIGINS`, run final production browser verification, and update `README.md` with live frontend URL & demo credentials.
 
 ## Recent Commits
 - `fd5e244` `#61, refine sidebar profile layout and sign out button`
@@ -48,3 +54,7 @@
 - `a064167` `#71, add Kanban drag and drop regression tests`
 - `0d53e73` `#72, update verification documentation with hydration and Kanban findings`
 - `11d0bb3` `#73, record approved deployment schedule and Azure target`
+- `4bbaf9d` `#74, update deployment documentation with ACR backend image details`
+- `90e3001` `#75, ignore production env and Kubernetes secret files`
+- `470f527` `#76, add Kubernetes manifests for AKS deployment`
+- `1d704f3` `#77, add GitHub Actions OIDC workflow for AKS deployment`

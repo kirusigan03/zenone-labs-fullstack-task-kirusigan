@@ -22,7 +22,7 @@ A full-stack task management web application built for the **ZenOne Labs Full St
 | **Backend** | Java 21 LTS, Spring Boot 4.2.0, Spring Web, Spring Security, Spring Data JPA, Hibernate 7, Jakarta Validation, JJWT 0.12.6, BCrypt, Flyway, Springdoc OpenAPI 2.8.5, Actuator |
 | **Database** | Neon PostgreSQL (`sslmode=require`, HikariCP pooled runtime + direct Flyway migrations) |
 | **Testing** | JUnit 5, Mockito, MockMvc, Vitest, React Testing Library, Playwright |
-| **DevOps** | Docker, Docker Compose, GitHub Actions CI, Vercel (planned), Render (planned) |
+| **DevOps** | Docker, Docker Compose, GitHub Actions CI/CD (Azure OIDC), Azure Kubernetes Service (`taskflow-aks`) + ACR + Traefik + `cert-manager`, Netlify (pending) |
 
 ## Architecture
 
@@ -33,11 +33,14 @@ Browser (Next.js UI)
 Next.js App Router (/api/[...path] runtime proxy)
    │  Forwards requests & Set-Cookie headers to BACKEND_URL
    ▼
-Spring Boot Modular Monolith (Java 21)
-   ├── Security Filter Chain (RateLimit -> CSRF -> JWT Auth Filter)
-   ├── Auth / Task Controllers & Services (Ownership & Validation)
-   └── HikariCP Pool ──► Neon PostgreSQL (Pooled Runtime)
-   └── Flyway        ──► Neon PostgreSQL (Direct Schema Migrations)
+Azure Standard Load Balancer -> Traefik Ingress (Let's Encrypt HTTPS TLS)
+   │  Routes to TaskFlow ClusterIP Service (HPA 2–4 replicas)
+   ▼
+AKS Spring Boot Pods (Java 21, non-root, East Asia, Ephemeral OS)
+   ├── Security Filter Chain (RateLimit -> CSRF -> JWT Auth Filter w/ token_version)
+   ├── Auth / User / Task Controllers & Services (Ownership & Validation)
+   └── HikariCP Pool ──► Neon PostgreSQL Production Branch (Pooled Runtime)
+   └── Flyway        ──► Neon PostgreSQL Production Branch (Direct Migrations)
 ```
 
 ## Application Screenshots
@@ -97,6 +100,7 @@ ZenOne/
 │   ├── tests/               # Vitest unit tests & Playwright E2E suite
 │   └── Dockerfile
 ├── docs/                    # Screenshots & deployment guide
+├── infra/k8s/               # Kubernetes manifests for AKS (Deployment, Service, HPA, Ingress, TLS)
 ├── docker-compose.yml       # Multi-container local stack (connects to Neon)
 ├── render.yaml              # Render backend blueprint
 ├── PROJECT_RULES.md
@@ -250,20 +254,21 @@ Interactive OpenAPI 3.1 documentation is available when the backend is running:
 
 ## Design Decisions
 
-- **Runtime Next.js API Proxy (`/api/[...path]`)**: Forwarding requests through a dynamic Next.js Route Handler lets the frontend and backend share the same origin on localhost, Docker, and Vercel (`SameSite=Lax` cookies work without third-party cookie blocking) while resolving `BACKEND_URL` at runtime.
+- **Runtime Next.js API Proxy (`/api/[...path]`)**: Forwarding requests through a dynamic Next.js Route Handler lets the frontend and backend share the same origin on localhost, Docker, and Netlify (`SameSite=Lax` cookies work without third-party cookie blocking) while resolving `BACKEND_URL` at runtime.
 - **JPA Specifications**: Used `JpaSpecificationExecutor<Task>` for dynamic filtering/search instead of nullable JPQL parameters, preventing PostgreSQL `lower(bytea)` type errors and keeping SQL clean.
 - **Date-Only Semantics**: Due dates are persisted as PostgreSQL `DATE` (`LocalDate`) and formatted directly from `YYYY-MM-DD` strings in the UI to avoid timezone off-by-one shifts.
 
 ## Known Limitations
 
-- In-memory rate limiting resets on backend restart and is per-instance (adequate for single-instance Render deployment; a shared store like Redis would be required for horizontal multi-instance scaling).
+- In-memory rate limiting resets on pod restart and is per-replica (for production multi-replica horizontal scaling beyond a single node/demo cluster, a shared store like Redis would synchronize rate limits across replicas).
 - `Backend CI` executes all 54 unit and MockMvc tests on pull requests and `main` pushes; enabling the Spring Boot + Neon integration test (`TaskflowBackendApplicationTests`, verified `55/55` locally) inside remote GitHub Actions `main` runs requires adding the six `TEST_*` repository secrets in GitHub Settings.
 
 ## Live Deployment & Demo Credentials
 
-- **Live Frontend URL**: *Pending production deployment approval*
-- **Live Backend URL**: *Pending production deployment approval*
-- **Demo Credentials**: *Pending production deployment approval*
+- **Live Frontend URL**: *Pending Netlify deployment approval*
+- **Live Backend URL**: `https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com` (Azure Kubernetes Service `taskflow-aks`, East Asia)
+- **Live Swagger UI**: `https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com/swagger-ui.html`
+- **Demo Credentials**: *Pending Netlify frontend deployment*
 
 ## AI Usage Statement
 
