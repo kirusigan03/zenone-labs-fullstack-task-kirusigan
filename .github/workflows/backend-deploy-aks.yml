@@ -7,6 +7,7 @@ on:
     paths:
       - "backend/**"
       - "infra/k8s/deployment.yaml"
+      - "infra/k8s/deployer-rbac.yaml"
       - ".github/workflows/backend-deploy-aks.yml"
 
 permissions:
@@ -14,7 +15,39 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x mvnw
+
+      - name: Run full backend suite against isolated Neon test branch
+        env:
+          TEST_DATASOURCE_URL: ${{ secrets.TEST_DATASOURCE_URL }}
+          TEST_DATASOURCE_USERNAME: ${{ secrets.TEST_DATASOURCE_USERNAME }}
+          TEST_DATASOURCE_PASSWORD: ${{ secrets.TEST_DATASOURCE_PASSWORD }}
+          TEST_FLYWAY_URL: ${{ secrets.TEST_FLYWAY_URL }}
+          TEST_FLYWAY_USER: ${{ secrets.TEST_FLYWAY_USER }}
+          TEST_FLYWAY_PASSWORD: ${{ secrets.TEST_FLYWAY_PASSWORD }}
+          TEST_JWT_SECRET: ${{ secrets.TEST_JWT_SECRET }}
+        run: ./mvnw -B clean test
+
   deploy-aks:
+    needs: test
     if: ${{ vars.AZURE_AKS_CD_ENABLED == 'true' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     env:
@@ -23,6 +56,7 @@ jobs:
       AKS_CLUSTER_NAME: taskflow-aks
       AKS_RESOURCE_GROUP: taskflow-rg
       IMAGE_NAME: taskflow-backend
+      HEALTH_URL: https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com/health
 
     steps:
       - name: Checkout repository
@@ -47,14 +81,31 @@ jobs:
           docker push "${ACR_LOGIN_SERVER}/${IMAGE_NAME}:${IMAGE_TAG}"
           echo "IMAGE_URI=${ACR_LOGIN_SERVER}/${IMAGE_NAME}:${IMAGE_TAG}" >> "$GITHUB_ENV"
 
-      - name: Set AKS kubectl context
+      - name: Install kubelogin
+        uses: azure/setup-kubelogin@v1
+
+      - name: Set AKS kubectl context via Entra ID (least-privilege)
         uses: azure/aks-set-context@v4
         with:
           resource-group: ${{ env.AKS_RESOURCE_GROUP }}
           cluster-name: ${{ env.AKS_CLUSTER_NAME }}
+          use-kubelogin: "true"
 
-      - name: Update AKS deployment and verify rollout
+      - name: Record current image and roll out update to taskflow namespace
         run: |
+          PREV_IMAGE=$(kubectl get deployment taskflow-backend -n taskflow -o jsonpath='{.spec.template.spec.containers[0].image}')
+          echo "PREV_IMAGE=${PREV_IMAGE}" >> "$GITHUB_ENV"
           kubectl set image deployment/taskflow-backend -n taskflow \
             taskflow-backend="${IMAGE_URI}"
           kubectl rollout status deployment/taskflow-backend -n taskflow --timeout=240s
+
+      - name: Verify public HTTPS health endpoint
+        run: |
+          curl -fsS --retry 5 --retry-delay 5 "${HEALTH_URL}"
+
+      - name: Roll back deployment if rollout or health verification failed
+        if: failure() && env.PREV_IMAGE != ''
+        run: |
+          echo "Rolling back taskflow-backend to ${PREV_IMAGE}"
+          kubectl rollout undo deployment/taskflow-backend -n taskflow
+          kubectl rollout status deployment/taskflow-backend -n taskflow --timeout=180s

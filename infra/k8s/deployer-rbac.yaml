@@ -1,0 +1,26 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: taskflow-deployer
+  namespace: taskflow
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: taskflow-github-aks-cd-binding
+  namespace: taskflow
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: taskflow-deployer
+subjects:
+  - kind: User
+    name: "67354463-b9d9-4605-b9b3-5cc883f186b0" # taskflow-github-aks-cd service principal objectId
+    apiGroup: rbac.authorization.k8s.io
