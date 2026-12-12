@@ -1,9 +1,12 @@
 # Environment & Secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!*/.env.example
 *.pem
 *.key
+infra/k8s/*secret*.yaml
+infra/k8s/*secret*.yml
 
 # Java / Maven / Spring Boot
 backend/target/
