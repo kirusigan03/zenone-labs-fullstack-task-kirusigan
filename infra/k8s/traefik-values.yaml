@@ -1,0 +1,29 @@
+deployment:
+  replicas: 1
+
+resources:
+  requests:
+    cpu: "50m"
+    memory: "64Mi"
+  limits:
+    cpu: "200m"
+    memory: "256Mi"
+
+service:
+  annotations:
+    service.beta.kubernetes.io/azure-dns-label-name: "taskflow-kirusigan-api"
+  spec:
+    type: LoadBalancer
+
+providers:
+  kubernetesIngress:
+    publishedService:
+      enabled: true
+
+ports:
+  web:
+    port: 8000
+    exposedPort: 80
+  websecure:
+    port: 8443
+    exposedPort: 443
