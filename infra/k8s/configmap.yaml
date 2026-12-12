@@ -9,4 +9,4 @@ data:
   APP_COOKIE_SECURE: "true"
   APP_COOKIE_SAME_SITE: "Lax"
   FORWARD_HEADERS_STRATEGY: "framework"
-  APP_CORS_ALLOWED_ORIGINS: "https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com"
+  APP_CORS_ALLOWED_ORIGINS: "https://taskflow-kirusigan.netlify.app,https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com"
