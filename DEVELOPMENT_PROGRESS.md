@@ -1,11 +1,13 @@
 # Development Progress — TaskFlow
 
 ## Current Status
-- **Phase**: Backend Production Live on Azure Kubernetes Service (AKS) (**HTTPS Verified at `https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com`; Netlify Frontend Awaiting Approval**)
+- **Phase**: Full-Stack Production Live on **Netlify + Azure AKS + Neon PostgreSQL** (**Verified End-to-End**)
 - **Repository**: `https://github.com/kirusigan03/zenone-labs-fullstack-task-kirusigan.git` (`main` pushed)
-- **Latest Commits**: `#74` (`4bbaf9d`), `#75` (`90e3001`), `#76` (`470f527`), `#77` (`1d704f3`) + `#78` documentation update
+- **Live Frontend**: `https://taskflow-kirusigan.netlify.app` (Netlify Free tier, Node 22, Next.js runtime proxy)
+- **Live Backend**: `https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com` (Azure AKS `taskflow-aks`, `2/2` Running pods, Let's Encrypt HTTPS)
+- **Evaluator Demo Account**: `demo@taskflow.app` / `DemoPassword123!` (8 pre-seeded tasks)
 - **Coding Deadline Compliance**: Completed December 9–10, 2026 (ahead of December 11, 11:59 PM SLT)
-- **Production Deployment**: Initiated December 11–12, 2026 (`PROJECT_RULES.md` Rule 10 override); AKS backend deployed and verified (`Netlify` frontend pending approval)
+- **Production Deployment**: Initiated December 11–12, 2026 (`PROJECT_RULES.md` Rule 10 override); both AKS backend and Netlify frontend live and verified.
 
 ## Verification Results
 - **Environment Separation (Neon PostgreSQL)**:
@@ -36,9 +38,11 @@
   - `npm test`: `6` files, **`26/26` passed**.
   - `npm run build`: `next build` (all 11 static/dynamic routes `/login`, `/register`, `/dashboard`, `/tasks`, `/board`, `/calendar`, `/settings`, and `/api/[...path]` proxy) succeeded.
 
-## Remaining Action Items (Manual / Scheduled)
-1. **GitHub Actions Repository Secrets**: Update the six `TEST_*` secrets for `ep-super-truth-bislte7d` (`Backend CI`), plus add the three OIDC IDs (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) and variable `AZURE_AKS_CD_ENABLED=true` for automated AKS deploys.
-2. **Netlify Frontend Deployment (Awaiting Approval)**: Deploy `frontend/` to Netlify wired to `BACKEND_URL=https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com`, add the live Netlify domain to `APP_CORS_ALLOWED_ORIGINS`, run final production browser verification, and update `README.md` with live frontend URL & demo credentials.
+- **GitHub Actions CI/CD & Production Netlify Verification**:
+  - `Backend CI` (`48969052555`) & `Frontend CI` (`48969052532` / `48973464208`): `success` (`55/55` backend tests including `TaskflowBackendApplicationTests` on isolated Neon `ep-super-truth-bislte7d`, `0` skipped).
+  - `Backend Deploy AKS` (`48973464271` on `#85` `7de4e91`): `test` (`55/55`) + `deploy-aks` (`success`) using Azure OIDC (`taskflow-github-aks-cd`), ACR `Reader` + `AcrPush`, `azure/use-kubelogin@v1`, Entra ID `aks-set-context` (`Role/taskflow-deployer`), rolling deployment to `:7de4e91`, and HTTPS `/health` (`200`).
+  - **Netlify Production (`https://taskflow-kirusigan.netlify.app`, deploy `6b1d3d039a31ddfc51700cc4`)**: Free plan (`nf_team_dev`), `base: frontend`, `npm run build`, `.next`, Node 22, `@netlify/plugin-nextjs`, `BACKEND_URL=https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com`, `sso_login: false`, `APP_CORS_ALLOWED_ORIGINS` updated on AKS (`#86`).
+  - **Live Production HTTP Security & E2E**: Verified `GET /api/auth/csrf` (`200`), `POST /api/tasks` missing CSRF (`403`), cross-user `GET /api/tasks/{id}` (`404`), `PUT /api/users/me/password` invalidating prior JWT (`401`), `POST /api/auth/logout` clearing `taskflow_token` (`Max-Age=0; Secure; HttpOnly; SameSite=Lax`); Playwright E2E (`npx playwright test` with `PLAYWRIGHT_BASE_URL=https://taskflow-kirusigan.netlify.app`) **1 passed (1.6m)** with `0` hydration warnings and `0` unexpected errors; disposable test accounts cleaned from Neon production and replaced with `demo@taskflow.app` (verified in live browser across all routes & `360px`–`1440px`).
 
 ## Recent Commits
 - `fd5e244` `#61, refine sidebar profile layout and sign out button`
@@ -58,3 +62,13 @@
 - `90e3001` `#75, ignore production env and Kubernetes secret files`
 - `470f527` `#76, add Kubernetes manifests for AKS deployment`
 - `1d704f3` `#77, add GitHub Actions OIDC workflow for AKS deployment`
+- `7c69fa9` `#78, update documentation for AKS production deployment`
+- `851e47e` `#79, scope AKS GitHub CD to taskflow namespace`
+- `ca0646f` `#80, add Netlify runtime configuration for Next.js frontend`
+- `d9d592d` `#81, update documentation with verified Neon testing branch results`
+- `2ca32dc` `#82, forward SIGTERM in backend Dockerfile for graceful shutdown`
+- `c63811a` `#83, unset empty TEST_JWT_SECRET in AKS deploy workflow`
+- `b9a4eb4` `#84, fix AKS deploy workflow kubelogin action name`
+- `7de4e91` `#85, pass GITHUB_TOKEN to kubelogin action in AKS workflow`
+- `2e8cd51` `#86, configure Netlify production origin in AKS CORS`
+- `8ad488a` `#87, handle HTTP/2 401 console format in Playwright E2E`

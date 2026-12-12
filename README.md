@@ -22,7 +22,7 @@ A full-stack task management web application built for the **ZenOne Labs Full St
 | **Backend** | Java 21 LTS, Spring Boot 4.2.0, Spring Web, Spring Security, Spring Data JPA, Hibernate 7, Jakarta Validation, JJWT 0.12.6, BCrypt, Flyway, Springdoc OpenAPI 2.8.5, Actuator |
 | **Database** | Neon PostgreSQL (`sslmode=require`, HikariCP pooled runtime + direct Flyway migrations) |
 | **Testing** | JUnit 5, Mockito, MockMvc, Vitest, React Testing Library, Playwright |
-| **DevOps** | Docker, Docker Compose, GitHub Actions CI/CD (Azure OIDC), Azure Kubernetes Service (`taskflow-aks`) + ACR + Traefik + `cert-manager`, Netlify (pending) |
+| **DevOps** | Docker, Docker Compose, GitHub Actions CI/CD (Azure OIDC), Azure Kubernetes Service (`taskflow-aks`) + ACR + Traefik + `cert-manager`, Netlify (`taskflow-kirusigan.netlify.app`) |
 
 ## Architecture
 
@@ -144,7 +144,7 @@ ZenOne/
 - **Environment isolation**:
   - **Development** (`SPRING_*`): Dedicated Neon development branch used by `spring-boot:run` and local Docker Compose.
   - **Integration testing** (`TEST_*`): Dedicated Neon child branch used exclusively by `@ActiveProfiles("test")` (`TaskflowBackendApplicationTests`).
-  - **Production** (`SPRING_*` with `SPRING_PROFILES_ACTIVE=prod`): Dedicated production Neon branch used by Render and Vercel.
+  - **Production** (`SPRING_*` with `SPRING_PROFILES_ACTIVE=prod`): Dedicated production Neon branch (`ep-wispy-heart-bihzet6t` / `-pooler`, expiration: Never) used by Azure AKS (`taskflow-aks`) behind the Netlify frontend.
 - **Runtime queries** use the Neon **pooled** hostname (`-pooler`) via `SPRING_DATASOURCE_URL` with `?sslmode=require` and HikariCP (`maximum-pool-size: 10`, `minimum-idle: 2`).
 - **Schema migrations** use the Neon **direct** hostname via `SPRING_FLYWAY_URL` with `?sslmode=require` to avoid PgBouncer advisory-lock conflicts.
 - Hibernate runs with `ddl-auto: validate` and UTC JDBC timestamps.
@@ -260,15 +260,18 @@ Interactive OpenAPI 3.1 documentation is available when the backend is running:
 
 ## Known Limitations
 
-- In-memory rate limiting resets on pod restart and is per-replica (for production multi-replica horizontal scaling beyond a single node/demo cluster, a shared store like Redis would synchronize rate limits across replicas).
-- `Backend CI` executes all 54 unit and MockMvc tests on pull requests and `main` pushes; enabling the Spring Boot + Neon integration test (`TaskflowBackendApplicationTests`, verified `55/55` locally) inside remote GitHub Actions `main` runs requires adding the six `TEST_*` repository secrets in GitHub Settings.
+- In-memory rate limiting resets on pod restart and is per-replica (for multi-replica horizontal scaling beyond this single-node assessment cluster, a shared store like Redis would synchronize rate limits across replicas).
+- The AKS cluster (`taskflow-aks`) runs on a single `Standard_D2as_v4` node (`Free` tier) to stay within Azure for Students budget constraints; therefore it provides pod-level rolling updates (`2` replicas + HPA `2–4`), not node-level high availability.
+- Netlify frontend deployment currently uses `netlify-git` remote builds (`netlify deploy --prod --remote`); native GitHub push auto-deploy on Netlify requires connecting GitHub OAuth / the Netlify GitHub App in the Netlify project settings.
 
 ## Live Deployment & Demo Credentials
 
-- **Live Frontend URL**: *Pending Netlify deployment approval*
+- **Live Frontend URL**: `https://taskflow-kirusigan.netlify.app`
 - **Live Backend URL**: `https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com` (Azure Kubernetes Service `taskflow-aks`, East Asia)
 - **Live Swagger UI**: `https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com/swagger-ui.html`
-- **Demo Credentials**: *Pending Netlify frontend deployment*
+- **Evaluator Demo Account**:
+  - **Email**: `demo@taskflow.app`
+  - **Password**: `DemoPassword123!`
 
 ## AI Usage Statement
 

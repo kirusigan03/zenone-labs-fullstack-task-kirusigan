@@ -64,12 +64,15 @@ Every task and profile operation derives the authenticated owner solely from `@A
 
 ## 7. Testing Strategy
 
-- **Backend (`55/55` verified against isolated Neon `ep-super-truth-bislte7d`)**: JUnit 5 + Mockito (`AuthServiceTest`, `TaskServiceTest`, `JwtServiceTest`, `UserServiceTest`), MockMvc `@WebMvcTest` (`AuthControllerTest`, `TaskControllerTest`, `UserControllerTest`, `SecurityFilterChainTest`), and `@SpringBootTest` (`TaskflowBackendApplicationTests` under `@ActiveProfiles("test")`).
-- **Frontend Unit/Component (`25/25` passing)**: Vitest + React Testing Library (`auth.test.tsx`, `tasks.test.tsx`, `board.test.tsx`, `calendar.test.tsx`, `dashboard.test.tsx`, `settings.test.tsx`).
-- **Playwright E2E (`1 passed` against Docker Compose)**: Registration, task priority CRUD & sorting, Kanban drag-and-drop & rollback/status sync, Calendar navigation & prefilled creation, Dashboard analytics, Profile Settings & stale JWT invalidation (`401`), cross-user isolation (`404`), responsiveness across `360px`–`1440px`, and 12 visual screenshots.
+- **Backend (`55/55` verified both locally and in GitHub Actions `Backend CI` / `Backend Deploy AKS` against isolated Neon `ep-super-truth-bislte7d`)**: JUnit 5 + Mockito (`AuthServiceTest`, `TaskServiceTest`, `JwtServiceTest`, `UserServiceTest`), MockMvc `@WebMvcTest` (`AuthControllerTest`, `TaskControllerTest`, `UserControllerTest`, `SecurityFilterChainTest`), and `@SpringBootTest` (`TaskflowBackendApplicationTests` under `@ActiveProfiles("test")`).
+- **Frontend Unit/Component (`26/26` passing)**: Vitest + React Testing Library (`auth.test.tsx`, `tasks.test.tsx`, `board.test.tsx`, `calendar.test.tsx`, `dashboard.test.tsx`, `settings.test.tsx`).
+- **Playwright E2E (`1 passed` against live Netlify + AKS production & Docker Compose)**: Registration, task priority CRUD & sorting, Kanban drag-and-drop & rollback/status sync, Calendar navigation & prefilled creation, Dashboard analytics, Profile Settings & stale JWT invalidation (`401`), cross-user isolation (`404`), responsiveness across `360px`–`1440px`, zero hydration warnings or runtime errors, and 12 desktop/mobile screenshots.
 
 ## 8. Containerization & Deployment
 
-- **Docker**: Multi-stage `backend/Dockerfile` (`eclipse-temurin:21-jdk-alpine` -> `21-jre-alpine`, non-root `spring` user) and `frontend/Dockerfile` (`node:22-alpine`, Next.js `standalone`, non-root `nextjs` user), orchestrated via `docker-compose.yml`.
-- **CI**: `.github/workflows/frontend-ci.yml` and `.github/workflows/backend-ci.yml`.
-- **Production Targets**: Render (`render.yaml`, `prod` profile, `APP_COOKIE_SECURE=true`, `FORWARD_HEADERS_STRATEGY=framework`) + Vercel (`frontend` root, `BACKEND_URL` runtime env) + Neon PostgreSQL.
+- **Docker**: Multi-stage `backend/Dockerfile` (`eclipse-temurin:21-jdk-alpine` -> `21-jre-alpine`, non-root `spring` user, `exec java` for graceful SIGTERM) and `frontend/Dockerfile` (`node:22-alpine`, Next.js `standalone`, non-root `nextjs` user), orchestrated via `docker-compose.yml`.
+- **CI/CD**: `.github/workflows/frontend-ci.yml`, `.github/workflows/backend-ci.yml`, and `.github/workflows/backend-deploy-aks.yml` (Azure OIDC + ACR + Entra ID `aks-set-context` + namespace-scoped `Role/taskflow-deployer` + automatic rollback).
+- **Production Targets**:
+  - **Frontend**: Netlify Free plan (`https://taskflow-kirusigan.netlify.app`, Next.js SSR runtime proxy `/api/[...path]` with `BACKEND_URL=https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com`).
+  - **Backend**: Azure Kubernetes Service (`taskflow-aks`, East Asia, `1 × Standard_D2as_v4`, `2` replicas, HPA `2–4`, Traefik Standard Load Balancer + `cert-manager` Let's Encrypt HTTPS at `https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com`). Note: single-node cluster provides pod-level rolling updates rather than node-level HA.
+  - **Database**: Neon PostgreSQL production branch (`ep-wispy-heart-bihzet6t` / `-pooler`, expiration: Never).
