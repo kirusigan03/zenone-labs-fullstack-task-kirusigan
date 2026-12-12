@@ -273,6 +273,3 @@ Interactive OpenAPI 3.1 documentation is available when the backend is running:
   - **Email**: `demo@taskflow.app`
   - **Password**: `DemoPassword123!`
 
-## AI Usage Statement
-
-AI-assisted engineering tools were used during development to accelerate boilerplate scaffolding, test authoring, and documentation formatting. All architecture decisions, security reviews, bug diagnoses, live Neon PostgreSQL verifications, and test executions were directly inspected and verified against the running stack.
