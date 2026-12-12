@@ -44,7 +44,15 @@ jobs:
           TEST_FLYWAY_USER: ${{ secrets.TEST_FLYWAY_USER }}
           TEST_FLYWAY_PASSWORD: ${{ secrets.TEST_FLYWAY_PASSWORD }}
           TEST_JWT_SECRET: ${{ secrets.TEST_JWT_SECRET }}
-        run: ./mvnw -B clean test
+        run: |
+          if [ -z "${TEST_DATASOURCE_URL:-}" ]; then
+            echo "TEST_DATASOURCE_URL secret is required to execute full backend suite."
+            exit 1
+          fi
+          if [ -z "${TEST_JWT_SECRET:-}" ]; then
+            unset TEST_JWT_SECRET
+          fi
+          ./mvnw -B clean test
 
   deploy-aks:
     needs: test
