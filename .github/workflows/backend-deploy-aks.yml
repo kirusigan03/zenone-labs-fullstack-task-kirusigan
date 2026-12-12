@@ -90,7 +90,7 @@ jobs:
           echo "IMAGE_URI=${ACR_LOGIN_SERVER}/${IMAGE_NAME}:${IMAGE_TAG}" >> "$GITHUB_ENV"
 
       - name: Install kubelogin
-        uses: azure/setup-kubelogin@v1
+        uses: azure/use-kubelogin@v1
 
       - name: Set AKS kubectl context via Entra ID (least-privilege)
         uses: azure/aks-set-context@v4
