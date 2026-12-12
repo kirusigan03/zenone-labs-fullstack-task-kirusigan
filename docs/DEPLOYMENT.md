@@ -5,7 +5,7 @@
 ## 1. Neon PostgreSQL Setup
 **Development**, **Isolated Integration-Testing**, and **Production** remain strictly separated across Neon branches:
 1. **Development Branch (`ep-solitary-dust-bixx3pla`)**: Local development (`backend/.env`) and Docker Compose runtime checks.
-2. **Isolated Integration-Testing Branch (`ep-fragrant-lake-biitwqnf`)**: `@ActiveProfiles("test")` / `TaskflowBackendApplicationTests`.
+2. **Isolated Integration-Testing Branch (`ep-super-truth-bislte7d`)**: `@ActiveProfiles("test")` / `TaskflowBackendApplicationTests`.
 3. **Production Branch (`ep-wispy-heart-bihzet6t` / `-pooler`, expiration: Never)**:
    - Pooled URL (`SPRING_DATASOURCE_URL`) for HikariCP runtime queries (`?sslmode=require`).
    - Direct URL (`SPRING_FLYWAY_URL`) for Flyway migrations (`?sslmode=require`).

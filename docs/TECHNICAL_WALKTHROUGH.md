@@ -64,7 +64,7 @@ Every task and profile operation derives the authenticated owner solely from `@A
 
 ## 7. Testing Strategy
 
-- **Backend (`55/55` verified against isolated Neon `ep-fragrant-lake-biitwqnf`)**: JUnit 5 + Mockito (`AuthServiceTest`, `TaskServiceTest`, `JwtServiceTest`, `UserServiceTest`), MockMvc `@WebMvcTest` (`AuthControllerTest`, `TaskControllerTest`, `UserControllerTest`, `SecurityFilterChainTest`), and `@SpringBootTest` (`TaskflowBackendApplicationTests` under `@ActiveProfiles("test")`).
+- **Backend (`55/55` verified against isolated Neon `ep-super-truth-bislte7d`)**: JUnit 5 + Mockito (`AuthServiceTest`, `TaskServiceTest`, `JwtServiceTest`, `UserServiceTest`), MockMvc `@WebMvcTest` (`AuthControllerTest`, `TaskControllerTest`, `UserControllerTest`, `SecurityFilterChainTest`), and `@SpringBootTest` (`TaskflowBackendApplicationTests` under `@ActiveProfiles("test")`).
 - **Frontend Unit/Component (`25/25` passing)**: Vitest + React Testing Library (`auth.test.tsx`, `tasks.test.tsx`, `board.test.tsx`, `calendar.test.tsx`, `dashboard.test.tsx`, `settings.test.tsx`).
 - **Playwright E2E (`1 passed` against Docker Compose)**: Registration, task priority CRUD & sorting, Kanban drag-and-drop & rollback/status sync, Calendar navigation & prefilled creation, Dashboard analytics, Profile Settings & stale JWT invalidation (`401`), cross-user isolation (`404`), responsiveness across `360px`–`1440px`, and 12 visual screenshots.
 

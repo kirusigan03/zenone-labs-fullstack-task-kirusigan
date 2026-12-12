@@ -10,10 +10,10 @@
 ## Verification Results
 - **Environment Separation (Neon PostgreSQL)**:
   - **Development Branch (`ep-solitary-dust-bixx3pla` / `-pooler`)**: Dedicated to local development and Docker Compose runtime checks via `SPRING_DATASOURCE_*` and `SPRING_FLYWAY_*` in gitignored `backend/.env`. Verified Flyway migrations (`PostgreSQL 18.7`, schema `public` at version `3`), HikariCP pooling, and Hibernate schema validation (`validate`).
-  - **Isolated Integration-Testing Child Branch (`ep-fragrant-lake-biitwqnf` / `-pooler`)**: Dedicated exclusively to `@ActiveProfiles("test")` (`TaskflowBackendApplicationTests`) via `TEST_DATASOURCE_*` and `TEST_FLYWAY_*`, never mixing with development or production data.
-  - **Production Branch**: Reserved for Vercel + Render production deployment upon explicit user approval.
+  - **Isolated Integration-Testing Child Branch (`ep-super-truth-bislte7d` / `-pooler`)**: Dedicated exclusively to `@ActiveProfiles("test")` (`TaskflowBackendApplicationTests`) via `TEST_DATASOURCE_*` and `TEST_FLYWAY_*`, never mixing with development or production data.
+  - **Production Branch**: Reserved for Netlify + Azure AKS (`taskflow-aks`) production deployment.
 - **Backend Automated Tests & Packaging (`backend/`)**:
-  - `.\mvnw.cmd clean test` (with `TEST_*` pointing to `ep-fragrant-lake-biitwqnf`): **55 tests run — 55 passed, 0 failed, 0 errors, 0 skipped** (`AuthControllerTest`, `AuthServiceTest`, `JwtServiceTest`, `SecurityFilterChainTest`, `TaskControllerTest`, `TaskServiceTest`, `UserControllerTest`, `UserServiceTest`, and `TaskflowBackendApplicationTests` with Flyway schema `v3`).
+  - `.\mvnw.cmd clean test` (with `TEST_*` pointing to `ep-super-truth-bislte7d`): **55 tests run — 55 passed, 0 failed, 0 errors, 0 skipped** (`AuthControllerTest`, `AuthServiceTest`, `JwtServiceTest`, `SecurityFilterChainTest`, `TaskControllerTest`, `TaskServiceTest`, `UserControllerTest`, `UserServiceTest`, and `TaskflowBackendApplicationTests` with Flyway schema `v3`).
   - `.\mvnw.cmd package -DskipTests`: `backend/target/taskflow-backend-0.0.1-SNAPSHOT.jar` built (`BUILD SUCCESS`).
 - **Docker Compose Runtime Verification (`zenone-backend` + `zenone-frontend` against dev Neon)**:
   - `docker compose config -q`, `docker compose build`, `docker compose up -d --force-recreate`, and `docker compose ps`: both `zenone-backend-1` (`:8080`) and `zenone-frontend-1` (`:3000`) started cleanly and reported `healthy` (Flyway `v3` validated against dev Neon).
@@ -37,7 +37,7 @@
   - `npm run build`: `next build` (all 11 static/dynamic routes `/login`, `/register`, `/dashboard`, `/tasks`, `/board`, `/calendar`, `/settings`, and `/api/[...path]` proxy) succeeded.
 
 ## Remaining Action Items (Manual / Scheduled)
-1. **GitHub Actions Repository Secrets**: Configure the six `TEST_*` secrets for remote isolated `Backend CI` testing, plus the three OIDC IDs (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) and variable `AZURE_AKS_CD_ENABLED=true` for automated AKS deploys.
+1. **GitHub Actions Repository Secrets**: Update the six `TEST_*` secrets for `ep-super-truth-bislte7d` (`Backend CI`), plus add the three OIDC IDs (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) and variable `AZURE_AKS_CD_ENABLED=true` for automated AKS deploys.
 2. **Netlify Frontend Deployment (Awaiting Approval)**: Deploy `frontend/` to Netlify wired to `BACKEND_URL=https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com`, add the live Netlify domain to `APP_CORS_ALLOWED_ORIGINS`, run final production browser verification, and update `README.md` with live frontend URL & demo credentials.
 
 ## Recent Commits

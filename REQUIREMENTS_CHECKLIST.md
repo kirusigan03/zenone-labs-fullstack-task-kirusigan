@@ -25,7 +25,7 @@
 5. **Backend, Database & Isolated Testing**:
    - [x] Spring Boot 4.2.0, Java 21 LTS, Neon PostgreSQL (`sslmode=require`), Flyway `V1`–`V3`, Hibernate `validate`, Swagger UI, `/health`, RFC 9457 `ProblemDetail`
    - [x] Development Neon PostgreSQL `testing` branch (`ep-solitary-dust-bixx3pla`) verified at Flyway schema `v3`, Hibernate schema validation passed, live API & container runtime verified
-   - [x] Isolated Neon integration-testing child branch (`ep-fragrant-lake-biitwqnf` / `-pooler`) verified at Flyway schema `v3`: **55/55 backend tests passed, 0 failed, 0 errors, 0 skipped** and JAR packaged (`BUILD SUCCESS`)
+   - [x] Isolated Neon integration-testing child branch (`ep-super-truth-bislte7d` / `-pooler`) verified at Flyway schema `v3`: **55/55 backend tests passed, 0 failed, 0 errors, 0 skipped** and JAR packaged (`BUILD SUCCESS`)
 6. **Docker, CI & Documentation**:
    - [x] `frontend/Dockerfile`, `backend/Dockerfile`, `docker-compose.yml`: `docker compose config -q`, `docker compose build`, `docker compose up -d`, `docker compose ps` (`zenone-backend-1` & `zenone-frontend-1` healthy), and containerized Playwright E2E (`1 passed` across all routes & mobile/desktop viewports) verified
    - [x] Frontend `npm run typecheck`, `npm run lint`, `npm test` (`26/26` Vitest), `npm run build`, and Playwright E2E (`1 passed`, zero hydration warnings/errors in clean Chromium) verified
@@ -35,7 +35,7 @@
    - [x] Git hygiene verified: sequential commits follow `#<task-number>, <short description>`, no `.env`, `.env.local`, `*.pdf`, or secrets in tracked files or Git history
 
 ## Remaining Blockers / External Prerequisites
-- [x] **Isolated Neon Integration-Testing Branch (`backend/.env` local testing)**: Verified on dedicated child branch `ep-fragrant-lake-biitwqnf` (`55/55` backend tests passing, `0` skipped).
-- [x] **Phase 4 Production Backend (AKS Live & Verified)**: `taskflow-aks` (`East Asia`, `Free`, `1 × Standard_D2as_v4`, Ephemeral `32 GiB`), Traefik Standard LoadBalancer + `cert-manager` Let's Encrypt HTTPS (`https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com`), `2/2` Running pods, HPA (`2–4`), production Neon `ep-wispy-heart-bihzet6t` (`V1`–`V3` validated), live HTTPS CRUD/security/isolation smoke tests passed, and Azure OIDC workflow (`#76`, `#77`) added.
-- [ ] **GitHub Actions Secrets**: Add `TEST_*` secrets (`ep-fragrant-lake-biitwqnf`) and Azure OIDC IDs (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` + `AZURE_AKS_CD_ENABLED=true`) in GitHub Settings.
+- [x] **Isolated Neon Integration-Testing Branch (`backend/.env` local testing)**: Verified on dedicated branch `ep-super-truth-bislte7d` (`55/55` backend tests passing, `0` skipped).
+- [x] **Phase 4 Production Backend (AKS Live & Verified)**: `taskflow-aks` (`East Asia`, `Free`, `1 × Standard_D2as_v4`, Ephemeral `32 GiB`), Traefik Standard LoadBalancer + `cert-manager` Let's Encrypt HTTPS (`https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com`), `2/2` Running pods, HPA (`2–4`), production Neon `ep-wispy-heart-bihzet6t` (`V1`–`V3` validated), live HTTPS CRUD/security/isolation smoke tests passed, and Azure OIDC workflow (`#76`, `#77`, `#79`) added.
+- [ ] **GitHub Actions Secrets**: Update `TEST_*` secrets (`ep-super-truth-bislte7d`) and Azure OIDC IDs (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` + `AZURE_AKS_CD_ENABLED=true`) in GitHub Settings.
 - [ ] **Netlify Frontend Deployment (Awaiting Final Approval)**: Deploy `frontend/` to Netlify with `BACKEND_URL=https://taskflow-kirusigan-api.eastasia.cloudapp.azure.com`, update `APP_CORS_ALLOWED_ORIGINS`, and populate live frontend URL & demo credentials in `README.md`.
