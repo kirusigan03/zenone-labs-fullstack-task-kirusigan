@@ -1,0 +1,60 @@
+name: Backend Deploy AKS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "infra/k8s/deployment.yaml"
+      - ".github/workflows/backend-deploy-aks.yml"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy-aks:
+    if: ${{ vars.AZURE_AKS_CD_ENABLED == 'true' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    env:
+      ACR_LOGIN_SERVER: taskflowkirusiganacr-a4gdbrhvf7fpc2gn.azurecr.io
+      ACR_NAME: taskflowkirusiganacr
+      AKS_CLUSTER_NAME: taskflow-aks
+      AKS_RESOURCE_GROUP: taskflow-rg
+      IMAGE_NAME: taskflow-backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Azure via OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Log in to Azure Container Registry
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Build and push immutable backend image
+        run: |
+          IMAGE_TAG="${GITHUB_SHA::7}"
+          docker build \
+            -t "${ACR_LOGIN_SERVER}/${IMAGE_NAME}:${IMAGE_TAG}" \
+            ./backend
+          docker push "${ACR_LOGIN_SERVER}/${IMAGE_NAME}:${IMAGE_TAG}"
+          echo "IMAGE_URI=${ACR_LOGIN_SERVER}/${IMAGE_NAME}:${IMAGE_TAG}" >> "$GITHUB_ENV"
+
+      - name: Set AKS kubectl context
+        uses: azure/aks-set-context@v4
+        with:
+          resource-group: ${{ env.AKS_RESOURCE_GROUP }}
+          cluster-name: ${{ env.AKS_CLUSTER_NAME }}
+
+      - name: Update AKS deployment and verify rollout
+        run: |
+          kubectl set image deployment/taskflow-backend -n taskflow \
+            taskflow-backend="${IMAGE_URI}"
+          kubectl rollout status deployment/taskflow-backend -n taskflow --timeout=240s
